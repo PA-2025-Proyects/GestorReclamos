@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { Connection, Model } from 'mongoose';
 import { BaseRepository } from '../../../common/repositories/base.repository';
@@ -11,5 +11,17 @@ export class UsersRepository extends BaseRepository<User> {
     @InjectConnection() private readonly dbConnection: Connection,
   ) {
     super(userModel, dbConnection);
+  }
+
+  async findAll(filter: any = {}): Promise<User[]> {
+    return this.userModel.find({ ...filter, deletedAt: null }).populate('area').exec();
+  }
+
+  async findById(id: string): Promise<User> {
+      const entity = await this.userModel.findOne({ _id: id, deletedAt: null }).populate('area').exec();
+      if (!entity) {
+        throw new NotFoundException('Entity not found');
+      }
+      return entity;
   }
 }

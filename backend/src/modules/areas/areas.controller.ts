@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, Query } from '@nestjs/common';
 import { AreasService } from './areas.service';
 import { CreateAreaDto } from './dto/create-area.dto';
 import { UpdateAreaDto } from './dto/update-area.dto';
@@ -18,8 +18,8 @@ export class AreasController {
   }
 
   @Get()
-  findAll() {
-    return this.areasService.findAll();
+  findAll(@Query() query: any) {
+    return this.areasService.findAll(query);
   }
 
   @Get(':id')

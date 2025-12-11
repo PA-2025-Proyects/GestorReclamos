@@ -20,8 +20,21 @@ export class UsersService {
     return this.usersRepository.findOne({ email });
   }
 
-  async findAll() {
-    return this.usersRepository.findAll();
+  async findAll(query: any = {}) {
+    const filter: any = {};
+    
+    if (query.search) {
+        filter.$or = [
+            { name: { $regex: query.search, $options: 'i' } },
+            { email: { $regex: query.search, $options: 'i' } }
+        ];
+    }
+
+    if (query.role) {
+        filter.role = query.role;
+    }
+
+    return this.usersRepository.findAll(filter);
   }
 
   async findOne(id: string) {

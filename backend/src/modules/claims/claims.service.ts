@@ -64,8 +64,8 @@ export class ClaimsService {
   }
 
   async create(createClaimDto: CreateClaimDto) {
-    // const session = await this.claimsRepository.startSession();
-    // session.startTransaction();
+    const session = await this.claimsRepository.startSession();
+    session.startTransaction();
 
     try {
       const client = await this.clientsRepository.findById(createClaimDto.clientId);
@@ -86,7 +86,7 @@ export class ClaimsService {
           project: project as any,
           area: area as any,
           status: ClaimStatus.OPEN
-      });
+      }, session);
 
       // Create history entry
       await this.historyRepository.create({
@@ -95,20 +95,49 @@ export class ClaimsService {
           description: 'Claim created',
           newArea: area as any,
           newStatus: ClaimStatus.OPEN,
-      });
+      }, session);
 
-      // await session.commitTransaction();
+      await session.commitTransaction();
       return newClaim;
     } catch (error) {
-      // await session.abortTransaction();
+      await session.abortTransaction();
       throw error;
     } finally {
-      // session.endSession();
+      await session.endSession();
     }
   }
 
-  async findAll() {
-    return this.claimsRepository.findAll(); // Add filters later
+  async findAll(query: any = {}) {
+    const filter: any = {};
+    
+    if (query.status) {
+        filter.status = query.status;
+    }
+    
+    if (query.priority) {
+        filter.priority = query.priority;
+    }
+    
+    if (query.type) {
+        filter.type = query.type;
+    }
+
+    if (query.clientId) {
+        filter.client = query.clientId;
+    }
+    
+    if (query.projectId) {
+        filter.project = query.projectId;
+    }
+
+    if (query.search) {
+        filter.$or = [
+            { title: { $regex: query.search, $options: 'i' } },
+            { description: { $regex: query.search, $options: 'i' } }
+        ];
+    }
+
+    return this.claimsRepository.findAll(filter);
   }
 
   async findOne(id: string) {
@@ -120,8 +149,8 @@ export class ClaimsService {
   }
 
   async update(id: string, updateClaimDto: UpdateClaimDto) {
-    // const session = await this.claimsRepository.startSession();
-    // session.startTransaction();
+    const session = await this.claimsRepository.startSession();
+    session.startTransaction();
 
     try {
         const currentClaim = await this.claimsRepository.findById(id);
@@ -145,7 +174,9 @@ export class ClaimsService {
              description = `Area changed from ${previousArea?.['name'] || 'None'} to ${area.name}`;
              
              // Send notification
-             this.notificationsService.notifyAreaChange(id, previousArea?.['name'] || 'None', area.name);
+             // We need to fetch the responsible user for the area. For now we assume there's a mechanism or we pass null if not available immediately.
+             // Ideally Area entity has a responsibleUserId field.
+             this.notificationsService.notifyAreaChange(id, previousArea?.['name'] || 'None', area.name, 'area_responsible@example.com'); // Placeholder email
         }
 
         // Handle Assignment Change
@@ -157,7 +188,7 @@ export class ClaimsService {
             description = `Assigned to ${user.name}`;
              
              // Send notification
-             this.notificationsService.notifyAssigneeChange(id, user.name, user.email);
+             this.notificationsService.notifyAssigneeChange(id, user.name, user.email, user._id.toString());
         }
 
         // Handle Status Change
@@ -177,7 +208,7 @@ export class ClaimsService {
             }
         }
         
-        const updatedClaim = await this.claimsRepository.update(id, updateData); //, session
+        const updatedClaim = await this.claimsRepository.update(id, updateData, session);
         
         // Record History if significant change occurred
         if (historyAction || updateClaimDto.resolutionSummary) {
@@ -197,17 +228,17 @@ export class ClaimsService {
                  newAssignee: newAssignee as any,
                  previousStatus: previousStatus,
                  newStatus: newStatus
-             }); //, session
+             }, session);
         }
 
-        // await session.commitTransaction();
+        await session.commitTransaction();
         return updatedClaim;
 
     } catch (error) {
-        // await session.abortTransaction();
+        await session.abortTransaction();
         throw error;
     } finally {
-        // session.endSession();
+        await session.endSession();
     }
   }
 

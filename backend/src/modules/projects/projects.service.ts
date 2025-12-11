@@ -14,8 +14,20 @@ export class ProjectsService {
     });
   }
 
-  findAll() {
-    return this.projectsRepository.findAll();
+  async findAll(query: any = {}) {
+    const filter: any = {};
+    if (query.search) {
+        filter.$or = [
+            { name: { $regex: query.search, $options: 'i' } },
+            { description: { $regex: query.search, $options: 'i' } }
+        ];
+    }
+    
+    if (query.type) {
+        filter.type = query.type;
+    }
+
+    return this.projectsRepository.findAll(filter);
   }
 
   findOne(id: string) {

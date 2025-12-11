@@ -87,6 +87,38 @@ export class ClaimsRepository extends BaseRepository<Claim> {
     ]).exec();
   }
 
+  async getStatsByArea(): Promise<any[]> {
+    return this.claimModel.aggregate([
+      { $match: { deletedAt: null, area: { $ne: null } } },
+      {
+        $lookup: {
+          from: 'areas',
+          localField: 'area',
+          foreignField: '_id',
+          as: 'areaDetails'
+        }
+      },
+      { $unwind: "$areaDetails" },
+      { $group: { _id: "$areaDetails.name", count: { $sum: 1 } } }
+    ]).exec();
+  }
+
+  async getStatsByAssignee(): Promise<any[]> {
+    return this.claimModel.aggregate([
+      { $match: { deletedAt: null, assignedTo: { $ne: null } } },
+      {
+        $lookup: {
+          from: 'users',
+          localField: 'assignedTo',
+          foreignField: '_id',
+          as: 'assigneeDetails'
+        }
+      },
+      { $unwind: "$assigneeDetails" },
+      { $group: { _id: "$assigneeDetails.name", count: { $sum: 1 } } }
+    ]).exec();
+  }
+
   async getAverageResolutionTime(): Promise<any[]> {
     return this.claimModel.aggregate([
       { 

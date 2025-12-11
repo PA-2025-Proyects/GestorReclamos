@@ -33,17 +33,21 @@ export class ReportsService {
     }
 
     async getDashboardStats() {
-        const [monthlyStats, statsByType, statsByStatus, avgResolutionTime] = await Promise.all([
+        const [monthlyStats, statsByType, statsByStatus, avgResolutionTime, statsByArea, statsByAssignee] = await Promise.all([
             this.claimsRepository.getClaimsByMonth(),
             this.claimsRepository.getStatsByType(),
             this.claimsRepository.getStatsByStatus(),
             this.claimsRepository.getAverageResolutionTime(),
+            this.claimsRepository.getStatsByArea(),
+            this.claimsRepository.getStatsByAssignee(),
         ]);
 
         return {
             monthlyStats,
             statsByType,
             statsByStatus,
+            statsByArea,
+            statsByAssignee,
             avgResolutionTime: avgResolutionTime.map(item => ({
                 type: item._id,
                 avgDurationHours: (item.avgDuration / (1000 * 60 * 60)).toFixed(2)

@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Request } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Request, Query } from '@nestjs/common';
 import { ClaimsService } from './claims.service';
 import { CreateClaimDto } from './dto/create-claim.dto';
 import { UpdateClaimDto } from './dto/update-claim.dto';
@@ -43,8 +43,8 @@ export class ClaimsController {
   }
 
   @Get()
-  findAll() {
-    return this.claimsService.findAll();
+  findAll(@Query() query: any) {
+    return this.claimsService.findAll(query);
   }
 
   @Get(':id')
