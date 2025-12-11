@@ -21,6 +21,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // We could decode the token to get user info if it's a JWT
       try {
           const payload = JSON.parse(atob(token.split('.')[1]));
+          // Ensure _id is available (map from sub if missing)
+          if (!payload._id && payload.sub) {
+            payload._id = payload.sub;
+          }
           setUser(payload);
       } catch (e) {
           console.error("Invalid token", e);

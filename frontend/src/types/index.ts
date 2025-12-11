@@ -42,19 +42,12 @@ export enum ProjectType {
   OTHER = 'Other',
 }
 
-export interface Client {
-  _id: string;
-  name: string;
-  email: string;
-  phone?: string;
-}
-
 export interface Project {
     _id: string;
     name: string;
     type: ProjectType;
     description?: string;
-    client: Client | string;
+    client: User | string;
 }
 
 export interface Area {
@@ -69,6 +62,7 @@ export interface User {
   name: string;
   email: string;
   role: UserRole;
+  phone?: string;
   area?: Area;
 }
 
@@ -80,13 +74,14 @@ export interface Claim {
   priority: ClaimPriority;
   criticality: ClaimCriticality;
   status: ClaimStatus;
-  client: Client;
+  client: User;
   project?: Project;
   assignedTo?: User;
+  area?: Area;
   createdAt: string;
   updatedAt: string;
   feedback?: string;
-  rating?: number;
+  feedbackRating?: number;
   attachments?: string[];
 }
 
@@ -115,6 +110,9 @@ export interface DashboardStats {
   statsByArea: { _id: string; count: number }[];
   statsByAssignee: { _id: string; count: number }[];
   avgResolutionTime: { type: string; avgDurationHours: string }[];
+    avgResolutionTimeByPriority: { priority: string; avgDurationHours: string }[];
+    topClients: { name: string; count: number }[];
+    createdVsResolved: { date: string; created: number; resolved: number }[];
 }
 
 export enum HistoryAction {

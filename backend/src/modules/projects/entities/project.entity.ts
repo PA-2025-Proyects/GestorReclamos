@@ -1,6 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { BaseEntity } from '../../../common/entities/base.entity';
-import { Client } from '../../clients/entities/client.entity';
+import { User } from '../../users/entities/user.entity';
 import { Types } from 'mongoose';
 
 export enum ProjectType {
@@ -21,8 +21,8 @@ export class Project extends BaseEntity {
   @Prop()
   description: string;
 
-  @Prop({ type: Types.ObjectId, ref: 'Client', required: true })
-  client: Client;
+  @Prop({ type: Types.ObjectId, ref: User.name, required: true })
+  client: User;
 }
 
 export const ProjectSchema = SchemaFactory.createForClass(Project);

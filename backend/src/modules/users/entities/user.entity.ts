@@ -26,6 +26,9 @@ export class User extends BaseEntity {
 
   @Prop({ type: Types.ObjectId, ref: Area.name })
   area: Area;
+
+  @Prop()
+  phone: string;
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);

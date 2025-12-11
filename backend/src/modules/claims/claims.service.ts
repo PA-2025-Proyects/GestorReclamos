@@ -3,7 +3,6 @@ import { CreateClaimDto } from './dto/create-claim.dto';
 import { UpdateClaimDto } from './dto/update-claim.dto';
 import { ClaimsRepository } from './repositories/claims.repository';
 import { ClaimHistoryRepository } from './repositories/claim-history.repository';
-import { ClientsRepository } from '../clients/repositories/clients.repository';
 import { AreasRepository } from '../areas/repositories/areas.repository';
 import { UsersRepository } from '../users/repositories/users.repository';
 import { ClaimStatus, Claim } from './entities/claim.entity';
@@ -23,18 +22,29 @@ export class ClaimsService {
     private readonly claimsRepository: ClaimsRepository,
     private readonly historyRepository: ClaimHistoryRepository,
     private readonly commentsRepository: InternalCommentsRepository,
-    private readonly clientsRepository: ClientsRepository,
     private readonly projectsRepository: ProjectsRepository,
     private readonly areasRepository: AreasRepository,
     private readonly usersRepository: UsersRepository,
     private readonly notificationsService: NotificationsService,
   ) {}
 
-  async addFeedback(id: string, addFeedbackDto: AddFeedbackDto) {
-      return this.claimsRepository.update(id, {
+  async addFeedback(id: string, userId: string, addFeedbackDto: AddFeedbackDto) {
+      const claim = await this.claimsRepository.findById(id);
+      const user = await this.usersRepository.findById(userId);
+
+      const updatedClaim = await this.claimsRepository.update(id, {
           feedback: addFeedbackDto.feedback,
           feedbackRating: addFeedbackDto.rating
       } as any);
+
+      await this.historyRepository.create({
+          claim: claim,
+          action: HistoryAction.FEEDBACK_ADDED,
+          description: `Feedback added: ${addFeedbackDto.rating}/5`,
+          performedBy: user as any
+      });
+
+      return updatedClaim;
   }
 
   async addInternalComment(claimId: string, userId: string, createCommentDto: CreateInternalCommentDto) {
@@ -68,7 +78,11 @@ export class ClaimsService {
     session.startTransaction();
 
     try {
-      const client = await this.clientsRepository.findById(createClaimDto.clientId);
+      // client is now a User
+      const client = await this.usersRepository.findById(createClaimDto.clientId);
+      if (!client) {
+        throw new NotFoundException('Client User not found');
+      }
       
       const project = await this.projectsRepository.findById(createClaimDto.projectId);
       if (!project) {
@@ -82,9 +96,9 @@ export class ClaimsService {
 
       const newClaim = await this.claimsRepository.create({
           ...createClaimDto,
-          client: client as any,
-          project: project as any,
-          area: area as any,
+          client: client._id,
+          project: project._id,
+          area: area ? area._id : null,
           status: ClaimStatus.OPEN
       }, session);
 
@@ -123,11 +137,20 @@ export class ClaimsService {
     }
 
     if (query.clientId) {
-        filter.client = query.clientId;
+        filter.client = new Types.ObjectId(query.clientId);
     }
     
     if (query.projectId) {
-        filter.project = query.projectId;
+        filter.project = new Types.ObjectId(query.projectId);
+    }
+
+    if (query.areaId) {
+        // Find sub-areas to include them in the filter
+        // If a client filters by "IT" (Public), they should also see claims in "Backend" (Internal, child of IT)
+        const subAreas = await this.areasRepository.findSubAreas(query.areaId);
+        const areaIds = [new Types.ObjectId(query.areaId), ...subAreas.map(a => a._id)];
+        
+        filter.area = { $in: areaIds };
     }
 
     if (query.search) {
@@ -136,13 +159,41 @@ export class ClaimsService {
             { description: { $regex: query.search, $options: 'i' } }
         ];
     }
+    
+    const claims = await this.claimsRepository.findAll(filter);
 
-    return this.claimsRepository.findAll(filter);
+    if (query.maskInternalAreas) {
+        return claims.map(claim => this.maskInternalArea(claim));
+    }
+
+    return claims;
   }
 
-  async findOne(id: string) {
-    return this.claimsRepository.findById(id);
+  async findOne(id: string, options: { maskInternalAreas?: boolean } = {}) {
+    const claim = await this.claimsRepository.findById(id);
+    
+    if (options.maskInternalAreas) {
+        return this.maskInternalArea(claim);
+    }
+
+    return claim;
   }
+
+  private maskInternalArea(claim: Claim): Claim {
+      const area: any = claim.area;
+      // Check if area exists and is internal
+      if (area && area.isInternal) {
+          // If it has a parent area, show that instead
+          if (area.parentArea) {
+              claim.area = area.parentArea;
+          } 
+          // If no parent area, keep it as is or handle otherwise? 
+          // For now, if it's internal and has no parent, we leave it (or could nullify it).
+          // Assuming valid data structure has parents for subareas.
+      }
+      return claim;
+  }
+
   
   async getHistory(id: string) {
       return this.historyRepository.findByClaimId(id);

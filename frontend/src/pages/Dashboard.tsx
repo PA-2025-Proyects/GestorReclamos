@@ -185,7 +185,7 @@ const Dashboard: React.FC = () => {
               // Average Resolution Time
               <div key="avgTime" style={{ backgroundColor: 'white', padding: '1.5rem', borderRadius: '0.5rem', boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)' }}>
                   <h3 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#374151' }}>
-                      Tiempo Promedio de Resolución (Horas)
+                      Tiempo Promedio de Resolución por Tipo (Horas)
                   </h3>
                   <div style={{ height: '300px' }}>
                       <ResponsiveContainer width="100%" height="100%">
@@ -198,6 +198,26 @@ const Dashboard: React.FC = () => {
                               <Tooltip />
                               <Legend />
                               <Bar dataKey="avgDurationHours" fill="#82ca9d" name="Horas Promedio" />
+                          </BarChart>
+                      </ResponsiveContainer>
+                  </div>
+              </div>,
+              // Average Resolution Time By Priority
+              <div key="avgTimePriority" style={{ backgroundColor: 'white', padding: '1.5rem', borderRadius: '0.5rem', boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)' }}>
+                  <h3 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#374151' }}>
+                      Tiempo Promedio de Resolución por Prioridad (Horas)
+                  </h3>
+                  <div style={{ height: '300px' }}>
+                      <ResponsiveContainer width="100%" height="100%">
+                          <BarChart
+                              data={stats?.avgResolutionTimeByPriority}
+                          >
+                              <CartesianGrid strokeDasharray="3 3" />
+                              <XAxis dataKey="priority" />
+                              <YAxis />
+                              <Tooltip />
+                              <Legend />
+                              <Bar dataKey="avgDurationHours" fill="#FF8042" name="Horas Promedio" />
                           </BarChart>
                       </ResponsiveContainer>
                   </div>
@@ -255,6 +275,54 @@ const Dashboard: React.FC = () => {
                               <Legend />
                               <Bar dataKey="count" fill="#82ca9d" name="Cantidad" />
                           </BarChart>
+                      </ResponsiveContainer>
+                  </div>
+              </div>
+          ]
+      },
+      {
+          title: "Métricas Avanzadas",
+          components: [
+              // Top 5 Clients
+              <div key="topClients" style={{ backgroundColor: 'white', padding: '1.5rem', borderRadius: '0.5rem', boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)' }}>
+                  <h3 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#374151' }}>
+                      Top 5 Clientes con Más Reclamos
+                  </h3>
+                  <div style={{ height: '300px' }}>
+                      <ResponsiveContainer width="100%" height="100%">
+                          <BarChart
+                              layout="vertical"
+                              data={stats?.topClients}
+                              margin={{ top: 5, right: 30, left: 40, bottom: 5 }}
+                          >
+                              <CartesianGrid strokeDasharray="3 3" />
+                              <XAxis type="number" />
+                              <YAxis dataKey="name" type="category" width={100} />
+                              <Tooltip />
+                              <Legend />
+                              <Bar dataKey="count" fill="#8884d8" name="Cantidad" />
+                          </BarChart>
+                      </ResponsiveContainer>
+                  </div>
+              </div>,
+              // Created vs Resolved
+              <div key="createdVsResolved" style={{ backgroundColor: 'white', padding: '1.5rem', borderRadius: '0.5rem', boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)' }}>
+                  <h3 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#374151' }}>
+                      Reclamos Creados vs Resueltos (Últimos 30 Días)
+                  </h3>
+                  <div style={{ height: '300px' }}>
+                      <ResponsiveContainer width="100%" height="100%">
+                          <LineChart
+                              data={stats?.createdVsResolved}
+                          >
+                              <CartesianGrid strokeDasharray="3 3" />
+                              <XAxis dataKey="date" />
+                              <YAxis />
+                              <Tooltip />
+                              <Legend />
+                              <Line type="monotone" dataKey="created" stroke="#8884d8" name="Creados" />
+                              <Line type="monotone" dataKey="resolved" stroke="#82ca9d" name="Resueltos" />
+                          </LineChart>
                       </ResponsiveContainer>
                   </div>
               </div>

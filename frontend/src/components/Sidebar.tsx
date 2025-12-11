@@ -12,23 +12,30 @@ interface SidebarProps {
 const Sidebar: React.FC<SidebarProps> = ({ onLogout, user, isCollapsed }) => {
   const location = useLocation();
 
-  const menuItems = [
-    { path: '/dashboard', label: 'Dashboard', icon: '📊' },
-    { path: '/claims', label: 'Reclamos', icon: '📋' },
-    { path: '/clients', label: 'Clientes', icon: '🏢' },
-    { path: '/projects', label: 'Proyectos', icon: '🚀' },
-    { path: '/users', label: 'Usuarios', icon: '👥' },
-  ];
+  let menuItems: { path: string; label: string; icon: string }[] = [];
 
-  // Add Areas only for Admin
+  if (user?.role !== UserRole.CLIENT) {
+    menuItems.push({ path: '/dashboard', label: 'Dashboard', icon: '📊' });
+  }
+
+  menuItems.push({ path: '/claims', label: 'Reclamos', icon: '📋' });
+
+  // Client only sees Dashboard (removed) and Claims.
+  // Others see Clients (as Users with role Client).
+  if (user?.role !== UserRole.CLIENT) {
+      menuItems.push(
+          { path: '/users', label: 'Usuarios', icon: '👥' },
+      );
+  }
+
+  // Everyone sees Projects
+  menuItems.push({ path: '/projects', label: 'Proyectos', icon: '🚀' });
+
+  // Only Admin sees Areas
   if (user?.role === UserRole.ADMIN) {
-      // Insert Areas before Reports or at the end? Let's put it after Users.
-      const usersIndex = menuItems.findIndex(item => item.path === '/users');
-      if (usersIndex !== -1) {
-          menuItems.splice(usersIndex + 1, 0, { path: '/areas', label: 'Áreas', icon: '🗺️' });
-      } else {
-          menuItems.push({ path: '/areas', label: 'Áreas', icon: '🗺️' });
-      }
+      menuItems.push(
+          { path: '/areas', label: 'Áreas', icon: '🗺️' }
+      );
   }
 
   const isActive = (path: string) => location.pathname.startsWith(path);

@@ -1,12 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
-import { ClaimStatus, ClaimPriority } from '../../types';
-import type { Claim } from '../../types';
+import { useAuth } from '../../context/AuthContext';
+import { ClaimStatus, ClaimPriority, UserRole } from '../../types';
+import type { Claim, Area } from '../../types';
 
 const ClaimsList: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isClient = user?.role === UserRole.CLIENT;
   const [claims, setClaims] = useState<Claim[]>([]);
+  const [areas, setAreas] = useState<Area[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -15,11 +19,23 @@ const ClaimsList: React.FC = () => {
   // Filters
   const [filterStatus, setFilterStatus] = useState<string>('');
   const [filterPriority, setFilterPriority] = useState<string>('');
+  const [filterArea, setFilterArea] = useState<string>('');
   const [searchTerm, setSearchTerm] = useState<string>('');
 
   useEffect(() => {
+    fetchAreas();
+  }, []);
+
+  useEffect(() => {
     fetchClaims();
-  }, [filterStatus, filterPriority]); // Re-fetch when filters change (debounce search separately if needed)
+  }, [filterStatus, filterPriority, filterArea]); // Re-fetch when filters change
+
+  const fetchAreas = async () => {
+      try {
+          const response = await api.get('/areas');
+          setAreas(response.data);
+      } catch (err) { console.error('Error fetching areas', err); }
+  };
 
   const fetchClaims = async () => {
     try {
@@ -27,6 +43,7 @@ const ClaimsList: React.FC = () => {
       const params: any = {};
       if (filterStatus) params.status = filterStatus;
       if (filterPriority) params.priority = filterPriority;
+      if (filterArea) params.areaId = filterArea;
       if (searchTerm) params.search = searchTerm;
 
       const response = await api.get('/claims', { params });
@@ -216,11 +233,11 @@ const ClaimsList: React.FC = () => {
           <thead style={{ backgroundColor: '#F9FAFB', borderBottom: '1px solid #E5E7EB' }}>
             <tr>
               <th style={{ padding: '1rem', fontWeight: '600', color: '#4B5563' }}>Título</th>
-              <th style={{ padding: '1rem', fontWeight: '600', color: '#4B5563' }}>Cliente</th>
+              {!isClient && <th style={{ padding: '1rem', fontWeight: '600', color: '#4B5563' }}>Cliente</th>}
               <th style={{ padding: '1rem', fontWeight: '600', color: '#4B5563' }}>Proyecto</th>
               <th style={{ padding: '1rem', fontWeight: '600', color: '#4B5563' }}>Estado</th>
               <th style={{ padding: '1rem', fontWeight: '600', color: '#4B5563' }}>Prioridad</th>
-              <th style={{ padding: '1rem', fontWeight: '600', color: '#4B5563' }}>Asignado a</th>
+              {!isClient && <th style={{ padding: '1rem', fontWeight: '600', color: '#4B5563' }}>Asignado a</th>}
               <th style={{ padding: '1rem', fontWeight: '600', color: '#4B5563' }}>Fecha</th>
               <th style={{ padding: '1rem', fontWeight: '600', color: '#4B5563' }}>Acciones</th>
             </tr>
@@ -228,7 +245,7 @@ const ClaimsList: React.FC = () => {
           <tbody>
             {currentClaims.length === 0 ? (
                 <tr>
-                    <td colSpan={8} style={{ padding: '2rem', textAlign: 'center', color: '#6B7280' }}>
+                    <td colSpan={isClient ? 6 : 8} style={{ padding: '2rem', textAlign: 'center', color: '#6B7280' }}>
                         No hay reclamos registrados.
                     </td>
                 </tr>
@@ -243,9 +260,11 @@ const ClaimsList: React.FC = () => {
                             {claim.title}
                         </div>
                     </td>
+                    {!isClient && (
                     <td style={{ padding: '1rem' }}>
                         <div style={{ color: '#374151' }}>{claim.client?.name || 'N/A'}</div>
                     </td>
+                    )}
                     <td style={{ padding: '1rem' }}>
                         <div style={{ fontSize: '0.875rem', color: '#6B7280' }}>{claim.project?.name || '-'}</div>
                     </td>
@@ -267,9 +286,11 @@ const ClaimsList: React.FC = () => {
                             <span style={{ color: '#374151' }}>{claim.priority}</span>
                         </div>
                     </td>
+                    {!isClient && (
                     <td style={{ padding: '1rem', color: '#4B5563' }}>
                         {claim.assignedTo?.name || 'Sin asignar'}
                     </td>
+                    )}
                     <td style={{ padding: '1rem', color: '#6B7280', fontSize: '0.875rem' }}>
                         {new Date(claim.createdAt).toLocaleDateString()}
                     </td>
@@ -289,6 +310,8 @@ const ClaimsList: React.FC = () => {
                         >
                             Ver
                         </button>
+                        {!isClient && (
+                        <>
                         <button
                             onClick={() => navigate(`/claims/edit/${claim._id}`)}
                             style={{
@@ -318,6 +341,8 @@ const ClaimsList: React.FC = () => {
                         >
                             Eliminar
                         </button>
+                        </>
+                        )}
                     </td>
                 </tr>
                 ))

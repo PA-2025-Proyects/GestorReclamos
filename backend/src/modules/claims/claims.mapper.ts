@@ -27,7 +27,8 @@ export class ClaimsMapper {
       status: claim.status,
       type: claim.type,
       priority: claim.priority,
-      criticality: claim.criticality,
+      // Criticality is internal
+      // criticality: claim.criticality,
       client: claim.client,
       project: claim.project,
       area: displayArea, // The "Public" area

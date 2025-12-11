@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { UserRole } from './types';
 import Layout from './components/Layout';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
@@ -7,9 +8,6 @@ import ClaimsList from './pages/Claims/ClaimsList';
 import CreateClaim from './pages/Claims/CreateClaim';
 import EditClaim from './pages/Claims/EditClaim';
 import ClaimDetails from './pages/Claims/ClaimDetails';
-import ClientsList from './pages/Clients/ClientsList';
-import CreateClient from './pages/Clients/CreateClient';
-import EditClient from './pages/Clients/EditClient';
 import UsersList from './pages/Users/UsersList';
 import CreateUser from './pages/Users/CreateUser';
 import EditUser from './pages/Users/EditUser';
@@ -30,6 +28,8 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
 };
 
 function AppRoutes() {
+  const { user } = useAuth();
+
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
@@ -81,33 +81,6 @@ function AppRoutes() {
         />
 
         <Route 
-          path="/clients" 
-          element={
-            <ProtectedRoute>
-              <ClientsList />
-            </ProtectedRoute>
-          } 
-        />
-
-        <Route 
-          path="/clients/new" 
-          element={
-            <ProtectedRoute>
-              <CreateClient />
-            </ProtectedRoute>
-          } 
-        />
-
-        <Route 
-          path="/clients/edit/:id" 
-          element={
-            <ProtectedRoute>
-              <EditClient />
-            </ProtectedRoute>
-          } 
-        />
-        
-        <Route 
           path="/users" 
           element={
             <ProtectedRoute>
@@ -134,9 +107,6 @@ function AppRoutes() {
           } 
         />
 
-        <Route path="/" element={<Navigate to="/dashboard" replace />} 
-        />
-        
         <Route 
           path="/areas" 
           element={
@@ -190,6 +160,8 @@ function AppRoutes() {
             </ProtectedRoute>
           } 
         />
+
+        <Route path="/" element={<Navigate to={user?.role === UserRole.CLIENT ? "/claims" : "/dashboard"} replace />} />
 
       </Route>
     </Routes>

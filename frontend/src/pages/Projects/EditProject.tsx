@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import api from '../../services/api';
-import { ProjectType } from '../../types';
-import type { Client, Project } from '../../types';
+import { ProjectType, UserRole } from '../../types';
+import type { Project, User } from '../../types';
+import { useAuth } from '../../context/AuthContext';
 
 const EditProject: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -18,14 +20,22 @@ const EditProject: React.FC = () => {
   const [clientId, setClientId] = useState('');
 
   // Dropdown Data
-  const [clients, setClients] = useState<Client[]>([]);
+  const [clients, setClients] = useState<User[]>([]);
 
   useEffect(() => {
+    // Wait for user to be loaded
+    if (!user) return;
+
     const loadData = async () => {
         try {
             // Fetch Clients
-            const clientsResponse = await api.get('/clients');
-            setClients(clientsResponse.data);
+            if (user?.role === UserRole.CLIENT) {
+                const myClient = user;
+                setClients([myClient]);
+            } else {
+                const clientsResponse = await api.get('/users?role=Client');
+                setClients(clientsResponse.data);
+            }
 
             // Fetch Project
             const projectResponse = await api.get(`/projects/${id}`);
@@ -37,7 +47,9 @@ const EditProject: React.FC = () => {
             
             // Handle client population
             if (typeof project.client === 'object') {
-                setClientId(project.client._id);
+                // If the user is a client, we don't overwrite their selection unless it's wrong?
+                // Actually, we just set the initial value.
+                setClientId(project.client._id || (project.client as any).sub);
             } else {
                 setClientId(project.client);
             }
@@ -49,7 +61,7 @@ const EditProject: React.FC = () => {
         }
     };
     loadData();
-  }, [id]);
+  }, [id, user]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -132,7 +144,17 @@ const EditProject: React.FC = () => {
                     value={clientId}
                     onChange={(e) => setClientId(e.target.value)}
                     required
-                    style={{ width: '100%', padding: '0.75rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', outline: 'none', backgroundColor: 'white', color: '#111827' }}
+                    disabled={user?.role === UserRole.CLIENT}
+                    style={{ 
+                        width: '100%', 
+                        padding: '0.75rem', 
+                        borderRadius: '0.375rem', 
+                        border: '1px solid #D1D5DB', 
+                        outline: 'none', 
+                        backgroundColor: user?.role === UserRole.CLIENT ? '#F3F4F6' : 'white', 
+                        color: '#111827',
+                        cursor: user?.role === UserRole.CLIENT ? 'not-allowed' : 'default'
+                    }}
                 >
                     <option value="">Seleccionar Cliente</option>
                     {clients.map(client => (

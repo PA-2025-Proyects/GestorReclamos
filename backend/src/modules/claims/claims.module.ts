@@ -8,7 +8,6 @@ import { InternalComment, InternalCommentSchema } from './entities/internal-comm
 import { ClaimsRepository } from './repositories/claims.repository';
 import { ClaimHistoryRepository } from './repositories/claim-history.repository';
 import { InternalCommentsRepository } from './repositories/internal-comments.repository';
-import { ClientsModule } from '../clients/clients.module';
 import { AreasModule } from '../areas/areas.module';
 import { UsersModule } from '../users/users.module';
 import { ProjectsModule } from '../projects/projects.module';
@@ -22,10 +21,9 @@ import { ClaimsMapper } from './claims.mapper';
       { name: ClaimHistory.name, schema: ClaimHistorySchema },
       { name: InternalComment.name, schema: InternalCommentSchema },
     ]),
-    ClientsModule,
-    ProjectsModule,
     AreasModule,
     UsersModule,
+    ProjectsModule,
   ],
   controllers: [ClaimsController],
   providers: [

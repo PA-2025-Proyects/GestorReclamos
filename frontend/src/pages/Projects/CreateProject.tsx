@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
-import { ProjectType } from '../../types';
-import type { Client } from '../../types';
+import { ProjectType, UserRole } from '../../types';
+import type { User } from '../../types';
+import { useAuth } from '../../context/AuthContext';
 
 const CreateProject: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -16,17 +18,34 @@ const CreateProject: React.FC = () => {
   const [clientId, setClientId] = useState('');
 
   // Dropdown Data
-  const [clients, setClients] = useState<Client[]>([]);
+  const [clients, setClients] = useState<User[]>([]);
   const [loadingClients, setLoadingClients] = useState(true);
 
   useEffect(() => {
-    fetchClients();
-  }, []);
+    if (user) {
+        console.log('Current User in CreateProject:', user);
+        console.log('User Role:', user.role);
+        console.log('UserRole.CLIENT enum:', UserRole.CLIENT);
+        fetchClients();
+    }
+  }, [user]);
 
   const fetchClients = async () => {
     try {
-      const response = await api.get('/clients');
-      setClients(response.data);
+      console.log('Fetching clients. Current user role:', user?.role);
+      if (user?.role === UserRole.CLIENT) {
+          console.log('User is Client. Setting clientId to:', user._id || user.sub);
+          // If logged in as Client, use the user itself
+          const myClient = user;
+          setClients([myClient]);
+          // Use _id if available, otherwise fallback to sub (JWT subject)
+          setClientId(myClient._id || myClient.sub);
+      } else {
+          console.log('User is NOT Client. Fetching list from API.');
+          // If Admin/Agent, fetch all users with Client role
+          const response = await api.get('/users?role=Client');
+          setClients(response.data);
+      }
     } catch (err) {
       console.error('Error fetching clients:', err);
       setError('Error al cargar clientes.');
@@ -114,8 +133,17 @@ const CreateProject: React.FC = () => {
                     value={clientId}
                     onChange={(e) => setClientId(e.target.value)}
                     required
-                    disabled={loadingClients}
-                    style={{ width: '100%', padding: '0.75rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', outline: 'none', backgroundColor: 'white', color: '#111827' }}
+                    disabled={loadingClients || user?.role === UserRole.CLIENT}
+                    style={{ 
+                        width: '100%', 
+                        padding: '0.75rem', 
+                        borderRadius: '0.375rem', 
+                        border: '1px solid #D1D5DB', 
+                        outline: 'none', 
+                        backgroundColor: (loadingClients || user?.role === UserRole.CLIENT) ? '#F3F4F6' : 'white', 
+                        color: '#111827',
+                        cursor: (loadingClients || user?.role === UserRole.CLIENT) ? 'not-allowed' : 'default'
+                    }}
                 >
                     <option value="">Seleccionar Cliente</option>
                     {clients.map(client => (

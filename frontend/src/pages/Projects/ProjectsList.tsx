@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
 import { ProjectType } from '../../types';
-import type { Project, Client } from '../../types';
+import type { Project, User } from '../../types';
 
 const ProjectsList: React.FC = () => {
   const navigate = useNavigate();
@@ -74,7 +74,7 @@ const ProjectsList: React.FC = () => {
     }
   };
 
-  const getClientName = (client: Client | string) => {
+  const getClientName = (client: User | string) => {
     if (typeof client === 'string') return client;
     return client?.name || 'Cliente desconocido';
   };

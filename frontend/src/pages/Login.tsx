@@ -25,7 +25,12 @@ const Login: React.FC = () => {
       const payload = JSON.parse(atob(access_token.split('.')[1]));
       
       login(access_token, payload);
-      navigate('/dashboard'); // Redirect to dashboard after login
+
+      if (payload.role === 'Client') {
+        navigate('/claims');
+      } else {
+        navigate('/dashboard');
+      }
     } catch (err: any) {
       console.error(err);
       if (!err.response) {
