@@ -2,7 +2,6 @@ import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/commo
 import { ClientsService } from './clients.service';
 import { CreateClientDto } from './dto/create-client.dto';
 import { UpdateClientDto } from './dto/update-client.dto';
-import { AddProjectDto } from './dto/add-project.dto';
 
 @Controller('clients')
 export class ClientsController {
@@ -31,15 +30,5 @@ export class ClientsController {
   @Delete(':id')
   remove(@Param('id') id: string) {
     return this.clientsService.remove(id);
-  }
-
-  @Post(':id/projects')
-  addProject(@Param('id') id: string, @Body() addProjectDto: AddProjectDto) {
-      return this.clientsService.addProject(id, addProjectDto);
-  }
-  
-  @Delete(':id/projects/:projectId')
-  removeProject(@Param('id') id: string, @Param('projectId') projectId: string) {
-      return this.clientsService.removeProject(id, projectId);
   }
 }

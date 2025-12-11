@@ -12,6 +12,7 @@ import { ClientSession, Types } from 'mongoose';
 
 import { AddFeedbackDto } from './dto/add-feedback.dto';
 
+import { ProjectsRepository } from '../projects/repositories/projects.repository';
 import { InternalCommentsRepository } from './repositories/internal-comments.repository';
 import { CreateInternalCommentDto } from './dto/create-internal-comment.dto';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -23,6 +24,7 @@ export class ClaimsService {
     private readonly historyRepository: ClaimHistoryRepository,
     private readonly commentsRepository: InternalCommentsRepository,
     private readonly clientsRepository: ClientsRepository,
+    private readonly projectsRepository: ProjectsRepository,
     private readonly areasRepository: AreasRepository,
     private readonly usersRepository: UsersRepository,
     private readonly notificationsService: NotificationsService,
@@ -67,6 +69,12 @@ export class ClaimsService {
 
     try {
       const client = await this.clientsRepository.findById(createClaimDto.clientId);
+      
+      let project: any = null;
+      if (createClaimDto.projectId) {
+           project = await this.projectsRepository.findById(createClaimDto.projectId);
+      }
+
       let area: any = null;
       if (createClaimDto.areaId) {
           area = await this.areasRepository.findById(createClaimDto.areaId);
@@ -75,6 +83,7 @@ export class ClaimsService {
       const newClaim = await this.claimsRepository.create({
           ...createClaimDto,
           client: client as any,
+          project: project as any,
           area: area as any,
           status: ClaimStatus.OPEN
       });

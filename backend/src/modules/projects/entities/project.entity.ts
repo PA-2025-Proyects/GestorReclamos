@@ -1,15 +1,17 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document } from 'mongoose';
+import { BaseEntity } from '../../../common/entities/base.entity';
+import { Client } from '../../clients/entities/client.entity';
+import { Types } from 'mongoose';
 
 export enum ProjectType {
-  SOFTWARE_DEVELOPMENT = 'Software Development',
-  MARKETING_CAMPAIGN = 'Marketing Campaign',
+  SOFTWARE_DEV = 'Software Development',
+  MARKETING = 'Marketing Campaign',
   CONSULTING = 'Consulting',
   OTHER = 'Other',
 }
 
 @Schema()
-export class Project extends Document {
+export class Project extends BaseEntity {
   @Prop({ required: true })
   name: string;
 
@@ -19,8 +21,8 @@ export class Project extends Document {
   @Prop()
   description: string;
 
-  @Prop({ default: true })
-  isActive: boolean;
+  @Prop({ type: Types.ObjectId, ref: 'Client', required: true })
+  client: Client;
 }
 
 export const ProjectSchema = SchemaFactory.createForClass(Project);

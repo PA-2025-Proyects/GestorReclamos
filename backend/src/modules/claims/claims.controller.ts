@@ -5,6 +5,8 @@ import { UpdateClaimDto } from './dto/update-claim.dto';
 import { AddFeedbackDto } from './dto/add-feedback.dto';
 import { CreateInternalCommentDto } from './dto/create-internal-comment.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
 
 import { ClaimsMapper } from './claims.mapper';
 import { UserRole } from '../users/entities/user.entity';
@@ -21,13 +23,15 @@ export class ClaimsController {
       return this.claimsService.addFeedback(id, addFeedbackDto);
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.AGENT, UserRole.SUPERVISOR)
   @Post(':id/comments')
   addInternalComment(@Param('id') id: string, @Body() createCommentDto: CreateInternalCommentDto, @Request() req) {
       return this.claimsService.addInternalComment(id, req.user.userId, createCommentDto);
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.AGENT, UserRole.SUPERVISOR)
   @Get(':id/comments')
   getInternalComments(@Param('id') id: string) {
       return this.claimsService.getInternalComments(id);
