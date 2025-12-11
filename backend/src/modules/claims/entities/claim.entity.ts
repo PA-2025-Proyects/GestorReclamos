@@ -76,6 +76,9 @@ export class Claim extends BaseEntity {
   resolvedBy: User;
 
   @Prop()
+  resolvedAt: Date;
+
+  @Prop()
   feedback: string;
 
   @Prop({ min: 1, max: 5 })
