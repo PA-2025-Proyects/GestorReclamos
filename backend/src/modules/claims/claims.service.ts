@@ -70,9 +70,9 @@ export class ClaimsService {
     try {
       const client = await this.clientsRepository.findById(createClaimDto.clientId);
       
-      let project: any = null;
-      if (createClaimDto.projectId) {
-           project = await this.projectsRepository.findById(createClaimDto.projectId);
+      const project = await this.projectsRepository.findById(createClaimDto.projectId);
+      if (!project) {
+          throw new NotFoundException('Project not found');
       }
 
       let area: any = null;

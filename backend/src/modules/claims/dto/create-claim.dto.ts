@@ -27,8 +27,9 @@ export class CreateClaimDto {
   clientId: string;
 
   @IsString()
-  @IsOptional()
-  projectId?: string;
+  @IsMongoId()
+  @IsNotEmpty()
+  projectId: string;
 
   @IsString()
   @IsOptional()
