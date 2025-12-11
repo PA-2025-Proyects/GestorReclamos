@@ -70,4 +70,41 @@ export class ClaimsRepository extends BaseRepository<Claim> {
          }
      ]).exec();
   }
+
+  async getStatsByType(): Promise<any[]> {
+    return this.claimModel.aggregate([
+      { $match: { deletedAt: null } },
+      { $group: { _id: "$type", count: { $sum: 1 } } }
+    ]).exec();
+  }
+
+  async getStatsByStatus(): Promise<any[]> {
+    return this.claimModel.aggregate([
+      { $match: { deletedAt: null } },
+      { $group: { _id: "$status", count: { $sum: 1 } } }
+    ]).exec();
+  }
+
+  async getAverageResolutionTime(): Promise<any[]> {
+    return this.claimModel.aggregate([
+      { 
+        $match: { 
+          deletedAt: null, 
+          resolvedAt: { $exists: true, $ne: null } 
+        } 
+      },
+      {
+        $project: {
+          type: 1,
+          duration: { $subtract: ["$resolvedAt", "$createdAt"] }
+        }
+      },
+      {
+        $group: {
+          _id: "$type",
+          avgDuration: { $avg: "$duration" }
+        }
+      }
+    ]).exec();
+  }
 }

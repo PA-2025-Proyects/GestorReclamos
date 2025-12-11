@@ -160,6 +160,7 @@ export class ClaimsService {
             
             if (updateClaimDto.status === ClaimStatus.RESOLVED || updateClaimDto.status === ClaimStatus.CLOSED) {
                 historyAction = updateClaimDto.status === ClaimStatus.RESOLVED ? HistoryAction.RESOLVED : HistoryAction.CLOSED;
+                updateData.resolvedAt = new Date();
                 if (updateClaimDto.userId) {
                      const user = await this.usersRepository.findById(updateClaimDto.userId);
                      updateData.resolvedBy = user;

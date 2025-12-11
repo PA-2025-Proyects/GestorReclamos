@@ -1,19 +1,53 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ClaimsRepository } from '../claims/repositories/claims.repository';
+import { Cron, CronExpression } from '@nestjs/schedule';
+import { NotificationsService } from '../notifications/notifications.service';
 
 @Injectable()
 export class ReportsService {
-    constructor(private readonly claimsRepository: ClaimsRepository) {}
+    private readonly logger = new Logger(ReportsService.name);
+
+    constructor(
+        private readonly claimsRepository: ClaimsRepository,
+        private readonly notificationsService: NotificationsService,
+    ) {}
+
+    @Cron(CronExpression.EVERY_WEEK)
+    async handleWeeklyReport() {
+        this.logger.log('Running weekly report job...');
+        const stats = await this.getDashboardStats();
+        
+        // Convert stats to a readable string (simplified for email)
+        const reportContent = JSON.stringify(stats, null, 2);
+        
+        // Send email to admin (simulated)
+        await this.notificationsService.sendEmail(
+            'admin@company.com',
+            'Weekly Claims Report',
+            `Here is the weekly report summary:\n\n${reportContent}`
+        );
+    }
 
     async getClaimsByClient(clientId: string) {
         return this.claimsRepository.getClaimsByClientLastMonth(clientId);
     }
 
     async getDashboardStats() {
-        const monthlyStats = await this.claimsRepository.getClaimsByMonth();
-        // Process data to format it nicely for the frontend if needed
+        const [monthlyStats, statsByType, statsByStatus, avgResolutionTime] = await Promise.all([
+            this.claimsRepository.getClaimsByMonth(),
+            this.claimsRepository.getStatsByType(),
+            this.claimsRepository.getStatsByStatus(),
+            this.claimsRepository.getAverageResolutionTime(),
+        ]);
+
         return {
-            monthlyStats
+            monthlyStats,
+            statsByType,
+            statsByStatus,
+            avgResolutionTime: avgResolutionTime.map(item => ({
+                type: item._id,
+                avgDurationHours: (item.avgDuration / (1000 * 60 * 60)).toFixed(2)
+            }))
         };
     }
 
