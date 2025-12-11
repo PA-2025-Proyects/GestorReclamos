@@ -29,7 +29,7 @@ export class ClaimsMapper {
       priority: claim.priority,
       criticality: claim.criticality,
       client: claim.client,
-      project: claim.projectId, // Or populate project info
+      project: claim.project,
       area: displayArea, // The "Public" area
       createdAt: claim.createdAt,
       updatedAt: claim.updatedAt,

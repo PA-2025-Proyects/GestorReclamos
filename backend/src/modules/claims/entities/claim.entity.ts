@@ -57,8 +57,8 @@ export class Claim extends BaseEntity {
   @Prop({ type: Types.ObjectId, ref: Client.name, required: true })
   client: Client;
 
-  @Prop({ type: String }) // We store projectId as string because it's a subdocument in Client, or we can find it in the Client's array
-  projectId: string;
+  @Prop({ type: Types.ObjectId, ref: 'Project', required: true })
+  project: Types.ObjectId;
 
   @Prop({ type: Types.ObjectId, ref: Area.name })
   area: Area;

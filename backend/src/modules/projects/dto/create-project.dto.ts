@@ -1,7 +1,7 @@
-import { IsEnum, IsNotEmpty, IsOptional, IsString, IsBoolean } from 'class-validator';
+import { IsEnum, IsNotEmpty, IsString, IsOptional, IsMongoId } from 'class-validator';
 import { ProjectType } from '../entities/project.entity';
 
-export class AddProjectDto {
+export class CreateProjectDto {
   @IsString()
   @IsNotEmpty()
   name: string;
@@ -13,8 +13,8 @@ export class AddProjectDto {
   @IsString()
   @IsOptional()
   description?: string;
-  
-  @IsBoolean()
-  @IsOptional()
-  isActive?: boolean;
+
+  @IsMongoId()
+  @IsNotEmpty()
+  clientId: string;
 }

@@ -11,6 +11,7 @@ import { InternalCommentsRepository } from './repositories/internal-comments.rep
 import { ClientsModule } from '../clients/clients.module';
 import { AreasModule } from '../areas/areas.module';
 import { UsersModule } from '../users/users.module';
+import { ProjectsModule } from '../projects/projects.module';
 
 import { ClaimsMapper } from './claims.mapper';
 
@@ -22,6 +23,7 @@ import { ClaimsMapper } from './claims.mapper';
       { name: InternalComment.name, schema: InternalCommentSchema },
     ]),
     ClientsModule,
+    ProjectsModule,
     AreasModule,
     UsersModule,
   ],
