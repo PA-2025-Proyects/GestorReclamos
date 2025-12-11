@@ -141,4 +141,85 @@ export class ClaimsRepository extends BaseRepository<Claim> {
       }
     ]).exec();
   }
+
+  async getAverageResolutionTimeByPriority(): Promise<any[]> {
+    return this.claimModel.aggregate([
+      { 
+        $match: { 
+          deletedAt: null, 
+          resolvedAt: { $exists: true, $ne: null } 
+        } 
+      },
+      {
+        $project: {
+          priority: 1,
+          duration: { $subtract: ["$resolvedAt", "$createdAt"] }
+        }
+      },
+      {
+        $group: {
+          _id: "$priority",
+          avgDuration: { $avg: "$duration" }
+        }
+      }
+    ]).exec();
+  }
+
+  async getTopClients(): Promise<any[]> {
+    return this.claimModel.aggregate([
+        { $match: { deletedAt: null } },
+        { $group: { _id: "$client", count: { $sum: 1 } } },
+        { $sort: { count: -1 } },
+        { $limit: 5 },
+        {
+            $lookup: {
+                from: 'users',
+                localField: '_id',
+                foreignField: '_id',
+                as: 'clientDetails'
+            }
+        },
+        { $unwind: "$clientDetails" },
+        { $project: { _id: 0, name: "$clientDetails.name", count: 1 } }
+    ]).exec();
+  }
+
+  async getClaimsCreatedVsResolvedLast30Days(): Promise<any[]> {
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+    return this.claimModel.aggregate([
+        {
+            $match: {
+                deletedAt: null,
+                $or: [
+                    { createdAt: { $gte: thirtyDaysAgo } },
+                    { resolvedAt: { $gte: thirtyDaysAgo } }
+                ]
+            }
+        },
+        {
+            $facet: {
+                created: [
+                    { $match: { createdAt: { $gte: thirtyDaysAgo } } },
+                    {
+                        $group: {
+                            _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } },
+                            count: { $sum: 1 }
+                        }
+                    }
+                ],
+                resolved: [
+                    { $match: { resolvedAt: { $gte: thirtyDaysAgo } } },
+                    {
+                        $group: {
+                            _id: { $dateToString: { format: "%Y-%m-%d", date: "$resolvedAt" } },
+                            count: { $sum: 1 }
+                        }
+                    }
+                ]
+            }
+        }
+    ]).exec();
+  }
 }

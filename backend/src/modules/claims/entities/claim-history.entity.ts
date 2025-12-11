@@ -12,6 +12,7 @@ export enum HistoryAction {
   REASSIGNED = 'Reassigned',
   AREA_CHANGED = 'Area Changed',
   COMMENT_ADDED = 'Comment Added',
+  FEEDBACK_ADDED = 'Feedback Added',
   RESOLVED = 'Resolved',
   CLOSED = 'Closed',
 }

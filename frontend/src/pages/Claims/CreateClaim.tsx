@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
-import { ClaimType, ClaimPriority, ClaimCriticality } from '../../types';
-import type { Client, Project } from '../../types';
+import { ClaimType, ClaimPriority, ClaimCriticality, UserRole } from '../../types';
+import type { Project, User, Area } from '../../types';
 import FileUploader from '../../components/FileUploader';
+import { useAuth } from '../../context/AuthContext';
 
 const CreateClaim: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -18,18 +20,27 @@ const CreateClaim: React.FC = () => {
   const [criticality, setCriticality] = useState<ClaimCriticality>(ClaimCriticality.MEDIUM);
   const [selectedClientId, setSelectedClientId] = useState('');
   const [selectedProjectId, setSelectedProjectId] = useState('');
+  const [selectedAreaId, setSelectedAreaId] = useState('');
   const [attachments, setAttachments] = useState<string[]>([]);
 
   // Dropdown Data
-  const [clients, setClients] = useState<Client[]>([]);
+  const [clients, setClients] = useState<User[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
+  const [areas, setAreas] = useState<Area[]>([]);
   const [loadingClients, setLoadingClients] = useState(true);
   const [loadingProjects, setLoadingProjects] = useState(false);
 
-  // Fetch Clients on mount
+  // Fetch Areas on mount
   useEffect(() => {
-    fetchClients();
+    fetchAreas();
   }, []);
+
+  // Fetch Clients when User is loaded
+  useEffect(() => {
+    if (user) {
+        fetchClients();
+    }
+  }, [user]);
 
   // Fetch Projects when Client changes
   useEffect(() => {
@@ -43,13 +54,30 @@ const CreateClaim: React.FC = () => {
 
   const fetchClients = async () => {
     try {
-      const response = await api.get('/clients');
-      setClients(response.data);
+      if (user?.role === UserRole.CLIENT) {
+          // If logged in as Client, use the user itself
+          const myClient = user;
+          setClients([myClient]);
+          setSelectedClientId(myClient._id || myClient.sub);
+      } else {
+          // If Admin/Agent, fetch all users with Client role
+          const response = await api.get('/users?role=Client');
+          setClients(response.data);
+      }
     } catch (err) {
       console.error('Error fetching clients:', err);
       setError('Error al cargar clientes. Por favor recarga la página.');
     } finally {
       setLoadingClients(false);
+    }
+  };
+
+  const fetchAreas = async () => {
+    try {
+        const response = await api.get('/areas');
+        setAreas(response.data);
+    } catch (err) {
+        console.error('Error fetching areas:', err);
     }
   };
 
@@ -100,6 +128,7 @@ const CreateClaim: React.FC = () => {
         criticality,
         clientId: selectedClientId,
         projectId: selectedProjectId,
+        areaId: selectedAreaId || undefined,
         attachments,
       };
 
@@ -149,7 +178,7 @@ const CreateClaim: React.FC = () => {
                         value={selectedClientId}
                         onChange={(e) => setSelectedClientId(e.target.value)}
                         required
-                        disabled={loadingClients}
+                        disabled={loadingClients || user?.role === UserRole.CLIENT}
                         style={{ width: '100%', padding: '0.75rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', outline: 'none', backgroundColor: 'white', color: '#111827' }}
                     >
                         <option value="">Seleccionar Cliente</option>
@@ -175,7 +204,7 @@ const CreateClaim: React.FC = () => {
                 </div>
             </div>
 
-            {/* Type & Priority Row */}
+            {/* Type & Area Row */}
             <div style={{ display: 'flex', gap: '1rem', flexDirection: 'row' }}>
                 <div style={{ flex: 1 }}>
                     <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500', color: '#374151' }}>Tipo</label>
@@ -190,6 +219,23 @@ const CreateClaim: React.FC = () => {
                         ))}
                     </select>
                 </div>
+                <div style={{ flex: 1 }}>
+                    <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500', color: '#374151' }}>Área</label>
+                    <select
+                        value={selectedAreaId}
+                        onChange={(e) => setSelectedAreaId(e.target.value)}
+                        style={{ width: '100%', padding: '0.75rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', outline: 'none', backgroundColor: 'white', color: '#111827' }}
+                    >
+                        <option value="">Seleccionar Área (Opcional)</option>
+                        {areas.map(area => (
+                            <option key={area._id} value={area._id}>{area.name}</option>
+                        ))}
+                    </select>
+                </div>
+            </div>
+
+            {/* Priority & Criticality Row */}
+            <div style={{ display: 'flex', gap: '1rem', flexDirection: 'row' }}>
                 <div style={{ flex: 1 }}>
                     <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500', color: '#374151' }}>Prioridad</label>
                     <select

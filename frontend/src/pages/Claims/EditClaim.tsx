@@ -1,13 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import api from '../../services/api';
-import { ClaimType, ClaimPriority, ClaimCriticality, ClaimStatus } from '../../types';
-import type { Client, Project, User, Area } from '../../types';
+import { ClaimType, ClaimPriority, ClaimCriticality, ClaimStatus, UserRole } from '../../types';
+import type { Project, User, Area } from '../../types';
 import FileUploader from '../../components/FileUploader';
+import { useAuth } from '../../context/AuthContext';
 
 const EditClaim: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
   const [error, setError] = useState('');
@@ -26,7 +28,7 @@ const EditClaim: React.FC = () => {
   const [attachments, setAttachments] = useState<string[]>([]);
 
   // Dropdown Data
-  const [clients, setClients] = useState<Client[]>([]);
+  const [clients, setClients] = useState<User[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [areas, setAreas] = useState<Area[]>([]);
@@ -112,8 +114,13 @@ const EditClaim: React.FC = () => {
 
   const fetchClients = async () => {
     try {
-      const response = await api.get('/clients');
-      setClients(response.data);
+      if (user?.role === UserRole.CLIENT) {
+          const myClient = user;
+          setClients([myClient]);
+      } else {
+          const response = await api.get('/users?role=Client');
+          setClients(response.data);
+      }
     } catch (err) {
       console.error('Error fetching clients:', err);
       setError('Error al cargar clientes.');

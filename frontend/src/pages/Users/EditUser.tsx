@@ -10,6 +10,7 @@ const EditUser: React.FC = () => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState(''); // Optional
+  const [phone, setPhone] = useState('');
   const [role, setRole] = useState<UserRole>(UserRole.AGENT);
   const [areas, setAreas] = useState<Area[]>([]);
   const [selectedArea, setSelectedArea] = useState('');
@@ -30,6 +31,7 @@ const EditUser: React.FC = () => {
             const user = userRes.data;
             setName(user.name);
             setEmail(user.email);
+            setPhone(user.phone || '');
             setRole(user.role);
             
             // Handle area (could be populated object or ID string)
@@ -59,6 +61,7 @@ const EditUser: React.FC = () => {
       const payload: any = {
         name,
         email,
+        phone,
         role,
         area: selectedArea || undefined
       };
@@ -102,6 +105,25 @@ const EditUser: React.FC = () => {
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
+            style={{
+              width: '100%',
+              padding: '0.5rem',
+              border: '1px solid #D1D5DB',
+              borderRadius: '0.375rem',
+              backgroundColor: 'white',
+              color: '#111827'
+            }}
+          />
+        </div>
+
+        <div style={{ marginBottom: '1.5rem' }}>
+          <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500', color: '#374151' }}>
+            Teléfono
+          </label>
+          <input
+            type="text"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
             style={{
               width: '100%',
               padding: '0.5rem',

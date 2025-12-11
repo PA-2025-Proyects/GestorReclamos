@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
 import { 
   ClaimStatus, 
   ClaimPriority, 
   ClaimCriticality,
-  HistoryAction
+  HistoryAction,
+  UserRole
 } from '../../types';
 import type { 
   Claim, 
@@ -17,6 +19,8 @@ import FileUploader from '../../components/FileUploader';
 const ClaimDetails: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isClient = user?.role === UserRole.CLIENT;
 
   const [claim, setClaim] = useState<Claim | null>(null);
   const [history, setHistory] = useState<ClaimHistory[]>([]);
@@ -43,11 +47,21 @@ const ClaimDetails: React.FC = () => {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [claimRes, historyRes, commentsRes] = await Promise.all([
+      const promises = [
         api.get(`/claims/${id}`),
-        api.get(`/claims/${id}/history`),
-        api.get(`/claims/${id}/comments`)
-      ]);
+        api.get(`/claims/${id}/history`)
+      ];
+
+      // Only fetch internal comments if not client
+      if (!isClient) {
+          promises.push(api.get(`/claims/${id}/comments`));
+      }
+
+      const responses = await Promise.all(promises);
+      const claimRes = responses[0];
+      const historyRes = responses[1];
+      const commentsRes = !isClient ? responses[2] : { data: [] };
+
       setClaim(claimRes.data);
       setHistory(historyRes.data);
       setComments(commentsRes.data);
@@ -163,6 +177,7 @@ const ClaimDetails: React.FC = () => {
         </div>
         
         <div style={{ display: 'flex', gap: '0.5rem' }}>
+           {!isClient && (
            <button 
             onClick={() => navigate(`/claims/edit/${claim._id}`)}
             style={{ 
@@ -177,6 +192,7 @@ const ClaimDetails: React.FC = () => {
           >
             Editar
           </button>
+          )}
           <button 
             onClick={() => navigate('/claims')}
             style={{ 
@@ -197,7 +213,7 @@ const ClaimDetails: React.FC = () => {
       {/* Tabs */}
       <div style={{ borderBottom: '1px solid #E5E7EB', marginBottom: '1.5rem' }}>
         <div style={{ display: 'flex', gap: '2rem' }}>
-          {['overview', 'comments', 'history', 'feedback'].map((tab) => (
+          {['overview', ...(isClient ? [] : ['comments']), 'history', 'feedback'].map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab as any)}
@@ -240,10 +256,12 @@ const ClaimDetails: React.FC = () => {
                   <label style={{ display: 'block', fontSize: '0.875rem', color: '#6B7280' }}>Prioridad</label>
                   <span style={{ color: getPriorityColor(claim.priority), fontWeight: '500' }}>{claim.priority}</span>
                 </div>
+                 {!isClient && (
                  <div>
                   <label style={{ display: 'block', fontSize: '0.875rem', color: '#6B7280' }}>Criticidad</label>
                   <p style={{ color: '#111827' }}>{claim.criticality}</p>
                 </div>
+                )}
               </div>
             </div>
 
@@ -258,14 +276,18 @@ const ClaimDetails: React.FC = () => {
                   <label style={{ display: 'block', fontSize: '0.875rem', color: '#6B7280' }}>Proyecto</label>
                   <p style={{ color: '#111827' }}>{claim.project?.name || 'N/A'}</p>
                 </div>
+                {!isClient && (
+                <>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.875rem', color: '#6B7280' }}>Asignado a</label>
                   <p style={{ color: '#111827' }}>{claim.assignedTo?.name || 'Sin asignar'}</p>
                 </div>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.875rem', color: '#6B7280' }}>Área</label>
-                  <p style={{ color: '#111827' }}>{claim.assignedTo?.area?.name || 'N/A'}</p>
+                  <p style={{ color: '#111827' }}>{claim.area?.name || 'N/A'}</p>
                 </div>
+                </>
+                )}
                  <div>
                   <label style={{ display: 'block', fontSize: '0.875rem', color: '#6B7280' }}>Fecha Creación</label>
                   <p style={{ color: '#111827' }}>{formatDate(claim.createdAt)}</p>
@@ -436,7 +458,7 @@ const ClaimDetails: React.FC = () => {
                      <span style={{ fontWeight: '600', marginRight: '0.5rem', color: '#115E59' }}>Calificación:</span>
                      <div style={{ display: 'flex' }}>
                         {[1, 2, 3, 4, 5].map((star) => (
-                           <span key={star} style={{ color: star <= (claim.rating || 0) ? '#F59E0B' : '#D1D5DB', fontSize: '1.5rem' }}>★</span>
+                           <span key={star} style={{ color: star <= (claim.feedbackRating || 0) ? '#F59E0B' : '#D1D5DB', fontSize: '1.5rem' }}>★</span>
                         ))}
                      </div>
                   </div>

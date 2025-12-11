@@ -1,6 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { BaseEntity } from '../../../common/entities/base.entity';
-import { Client } from '../../clients/entities/client.entity';
 import { Area } from '../../areas/entities/area.entity';
 import { User } from '../../users/entities/user.entity';
 import { Types } from 'mongoose';
@@ -54,8 +53,8 @@ export class Claim extends BaseEntity {
   @Prop({ required: true, enum: ClaimStatus, default: ClaimStatus.OPEN })
   status: ClaimStatus;
 
-  @Prop({ type: Types.ObjectId, ref: Client.name, required: true })
-  client: Client;
+  @Prop({ type: Types.ObjectId, ref: User.name, required: true })
+  client: User;
 
   @Prop({ type: Types.ObjectId, ref: 'Project', required: true })
   project: Types.ObjectId;

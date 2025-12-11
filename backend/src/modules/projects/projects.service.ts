@@ -27,6 +27,10 @@ export class ProjectsService {
         filter.type = query.type;
     }
 
+    if (query.clientId) {
+        filter.client = query.clientId;
+    }
+
     return this.projectsRepository.findAll(filter);
   }
 

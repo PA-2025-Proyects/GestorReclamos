@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Request, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Request, Query, ForbiddenException } from '@nestjs/common';
 import { ClaimsService } from './claims.service';
 import { CreateClaimDto } from './dto/create-claim.dto';
 import { UpdateClaimDto } from './dto/update-claim.dto';
@@ -19,8 +19,22 @@ export class ClaimsController {
   ) {}
 
   @Post(':id/feedback')
-  addFeedback(@Param('id') id: string, @Body() addFeedbackDto: AddFeedbackDto) {
-      return this.claimsService.addFeedback(id, addFeedbackDto);
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  async addFeedback(@Param('id') id: string, @Body() addFeedbackDto: AddFeedbackDto, @Request() req) {
+      if (req.user.role === UserRole.CLIENT) {
+          const claim = await this.claimsService.findOne(id);
+          
+          // User ID is the Client ID
+          const clientId = req.user.userId;
+          
+          // claim.client is an ObjectId (unless populated). We compare strings.
+          const claimClientId = (claim.client as any)._id ? (claim.client as any)._id.toString() : claim.client.toString();
+          
+          if (!clientId || claimClientId !== clientId) {
+              throw new ForbiddenException('You can only leave feedback on your own claims');
+          }
+      }
+      return this.claimsService.addFeedback(id, req.user.userId, addFeedbackDto);
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -38,24 +52,36 @@ export class ClaimsController {
   }
 
   @Post()
-  create(@Body() createClaimDto: CreateClaimDto) {
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  async create(@Body() createClaimDto: CreateClaimDto, @Request() req) {
+    if (req.user.role === UserRole.CLIENT) {
+        // Use the logged-in user's ID as the client
+        createClaimDto.clientId = req.user.userId;
+    }
     return this.claimsService.create(createClaimDto);
   }
 
   @Get()
-  findAll(@Query() query: any) {
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  async findAll(@Query() query: any, @Request() req) {
+    if (req.user.role === UserRole.CLIENT) {
+        // Force filter by User ID (Client)
+        query.clientId = req.user.userId;
+        query.maskInternalAreas = true;
+    }
+
     return this.claimsService.findAll(query);
   }
 
   @Get(':id')
   async findOne(@Param('id') id: string, @Request() req) {
-    const claim = await this.claimsService.findOne(id);
+    const options: any = {};
     
     // Default to Client view if not authenticated or if role is Client
     if (!req.user || req.user.role === UserRole.CLIENT) {
-        return this.claimsMapper.toClientDto(claim);
+        options.maskInternalAreas = true;
     }
-    return claim;
+    return this.claimsService.findOne(id, options);
   }
 
   @Get(':id/history')

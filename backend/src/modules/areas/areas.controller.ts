@@ -1,13 +1,19 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, Query, UseGuards, Request } from '@nestjs/common';
 import { AreasService } from './areas.service';
 import { CreateAreaDto } from './dto/create-area.dto';
 import { UpdateAreaDto } from './dto/update-area.dto';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { UserRole } from '../users/entities/user.entity';
 
 @Controller('areas')
+@UseGuards(JwtAuthGuard, RolesGuard)
 export class AreasController {
   constructor(private readonly areasService: AreasService) {}
 
   @Post()
+  @Roles(UserRole.ADMIN)
   create(@Body() createAreaDto: CreateAreaDto) {
     return this.areasService.create(createAreaDto);
   }
@@ -18,8 +24,11 @@ export class AreasController {
   }
 
   @Get()
-  findAll(@Query() query: any) {
-    return this.areasService.findAll(query);
+  findAll(@Query() query: any, @Request() req) {
+    if (req.user.role === UserRole.CLIENT) {
+        return this.areasService.findAllPublic();
+    }
+    return this.areasService.findAll();
   }
 
   @Get(':id')
