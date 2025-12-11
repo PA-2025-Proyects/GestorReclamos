@@ -11,8 +11,15 @@ export class AreasService {
     return this.areasRepository.create(createAreaDto);
   }
 
-  async findAll() {
-    return this.areasRepository.findAll();
+  async findAll(query: any = {}) {
+    const filter: any = {};
+    if (query.search) {
+        filter.$or = [
+            { name: { $regex: query.search, $options: 'i' } },
+            { description: { $regex: query.search, $options: 'i' } }
+        ];
+    }
+    return this.areasRepository.findAll(filter);
   }
 
   async findAllPublic() {

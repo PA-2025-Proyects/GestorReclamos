@@ -13,7 +13,11 @@ export class ProjectsRepository extends BaseRepository<Project> {
     super(projectModel, dbConnection);
   }
 
+  async findAll(filter: any = {}): Promise<Project[]> {
+    return this.projectModel.find({ ...filter, deletedAt: null }).populate('client').exec();
+  }
+
   async findByClientId(clientId: string): Promise<Project[]> {
-    return this.projectModel.find({ client: clientId, deletedAt: null }).exec();
+    return this.projectModel.find({ client: clientId, deletedAt: null }).populate('client').exec();
   }
 }

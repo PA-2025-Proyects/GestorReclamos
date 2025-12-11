@@ -12,8 +12,18 @@ export class ClientsService {
     return this.clientsRepository.create(createClientDto as any);
   }
 
-  async findAll() {
-    return this.clientsRepository.findAll();
+  async findAll(query: any = {}) {
+    const filter: any = {};
+
+    if (query.search) {
+        filter.$or = [
+            { name: { $regex: query.search, $options: 'i' } },
+            { email: { $regex: query.search, $options: 'i' } },
+            { cuit: { $regex: query.search, $options: 'i' } }
+        ];
+    }
+
+    return this.clientsRepository.findAll(filter);
   }
 
   async findOne(id: string) {
