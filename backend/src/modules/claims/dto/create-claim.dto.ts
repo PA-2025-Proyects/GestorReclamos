@@ -1,5 +1,5 @@
-import { IsEnum, IsNotEmpty, IsOptional, IsString, IsArray } from 'class-validator';
-import { ClaimType, ClaimPriority } from '../entities/claim.entity';
+import { IsEnum, IsNotEmpty, IsOptional, IsString, IsArray, IsMongoId } from 'class-validator';
+import { ClaimType, ClaimPriority, ClaimCriticality } from '../entities/claim.entity';
 
 export class CreateClaimDto {
   @IsString()
@@ -18,8 +18,12 @@ export class CreateClaimDto {
   @IsNotEmpty()
   priority: ClaimPriority;
 
-  @IsString()
+  @IsEnum(ClaimCriticality)
   @IsNotEmpty()
+  criticality: ClaimCriticality;
+
+  @IsString()
+  @IsMongoId()
   clientId: string;
 
   @IsString()

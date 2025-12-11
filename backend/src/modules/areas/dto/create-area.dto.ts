@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { IsBoolean, IsMongoId, IsNotEmpty, IsOptional, IsString } from 'class-validator';
 
 export class CreateAreaDto {
   @IsString()
@@ -8,4 +8,13 @@ export class CreateAreaDto {
   @IsString()
   @IsOptional()
   description?: string;
+
+  @IsBoolean()
+  @IsOptional()
+  isInternal?: boolean;
+
+  @IsString()
+  @IsMongoId()
+  @IsOptional()
+  parentArea?: string;
 }

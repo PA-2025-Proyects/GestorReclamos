@@ -10,6 +10,10 @@ export class CreateUserDto {
   @IsNotEmpty()
   email: string;
 
+  @IsString()
+  @IsNotEmpty()
+  password: string;
+
   @IsEnum(UserRole)
   @IsOptional()
   role?: UserRole;

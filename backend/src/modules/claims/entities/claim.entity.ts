@@ -19,6 +19,13 @@ export enum ClaimPriority {
   CRITICAL = 'Critical',
 }
 
+export enum ClaimCriticality {
+  LOW = 'Low',
+  MEDIUM = 'Medium',
+  HIGH = 'High',
+  SEVERE = 'Severe',
+}
+
 export enum ClaimStatus {
   OPEN = 'Open',
   IN_PROGRESS = 'In Progress',
@@ -40,6 +47,9 @@ export class Claim extends BaseEntity {
 
   @Prop({ required: true, enum: ClaimPriority })
   priority: ClaimPriority;
+
+  @Prop({ required: true, enum: ClaimCriticality })
+  criticality: ClaimCriticality;
 
   @Prop({ required: true, enum: ClaimStatus, default: ClaimStatus.OPEN })
   status: ClaimStatus;

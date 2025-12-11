@@ -4,8 +4,10 @@ import { ClaimsService } from './claims.service';
 import { ClaimsController } from './claims.controller';
 import { Claim, ClaimSchema } from './entities/claim.entity';
 import { ClaimHistory, ClaimHistorySchema } from './entities/claim-history.entity';
+import { InternalComment, InternalCommentSchema } from './entities/internal-comment.entity';
 import { ClaimsRepository } from './repositories/claims.repository';
 import { ClaimHistoryRepository } from './repositories/claim-history.repository';
+import { InternalCommentsRepository } from './repositories/internal-comments.repository';
 import { ClientsModule } from '../clients/clients.module';
 import { AreasModule } from '../areas/areas.module';
 import { UsersModule } from '../users/users.module';
@@ -15,13 +17,19 @@ import { UsersModule } from '../users/users.module';
     MongooseModule.forFeature([
       { name: Claim.name, schema: ClaimSchema },
       { name: ClaimHistory.name, schema: ClaimHistorySchema },
+      { name: InternalComment.name, schema: InternalCommentSchema },
     ]),
     ClientsModule,
     AreasModule,
     UsersModule,
   ],
   controllers: [ClaimsController],
-  providers: [ClaimsService, ClaimsRepository, ClaimHistoryRepository],
+  providers: [
+    ClaimsService, 
+    ClaimsRepository, 
+    ClaimHistoryRepository,
+    InternalCommentsRepository
+  ],
   exports: [ClaimsService, ClaimsRepository],
 })
 export class ClaimsModule {}
