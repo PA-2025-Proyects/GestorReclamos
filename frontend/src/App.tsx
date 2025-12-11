@@ -39,7 +39,7 @@ function AppRoutes() {
           path="/dashboard" 
           element={
             <ProtectedRoute>
-              <Dashboard />
+              {(user?.role === UserRole.CLIENT || user?.role === UserRole.AGENT) ? <Navigate to="/claims" replace /> : <Dashboard />}
             </ProtectedRoute>
           } 
         />
@@ -49,6 +49,15 @@ function AppRoutes() {
           element={
             <ProtectedRoute>
               <ClaimsList />
+            </ProtectedRoute>
+          } 
+        />
+
+        <Route 
+          path="/my-claims" 
+          element={
+            <ProtectedRoute>
+              <ClaimsList onlyMine={true} />
             </ProtectedRoute>
           } 
         />
@@ -84,7 +93,7 @@ function AppRoutes() {
           path="/users" 
           element={
             <ProtectedRoute>
-              <UsersList />
+              {(user?.role === UserRole.CLIENT || user?.role === UserRole.AGENT) ? <Navigate to="/claims" replace /> : <UsersList />}
             </ProtectedRoute>
           } 
         />
@@ -93,7 +102,7 @@ function AppRoutes() {
           path="/users/new" 
           element={
             <ProtectedRoute>
-              <CreateUser />
+              {(user?.role === UserRole.CLIENT || user?.role === UserRole.AGENT) ? <Navigate to="/claims" replace /> : <CreateUser />}
             </ProtectedRoute>
           } 
         />
@@ -102,7 +111,7 @@ function AppRoutes() {
           path="/users/edit/:id" 
           element={
             <ProtectedRoute>
-              <EditUser />
+              {(user?.role === UserRole.CLIENT || user?.role === UserRole.AGENT) ? <Navigate to="/claims" replace /> : <EditUser />}
             </ProtectedRoute>
           } 
         />
@@ -161,7 +170,7 @@ function AppRoutes() {
           } 
         />
 
-        <Route path="/" element={<Navigate to={user?.role === UserRole.CLIENT ? "/claims" : "/dashboard"} replace />} />
+        <Route path="/" element={<Navigate to={(user?.role === UserRole.CLIENT || user?.role === UserRole.AGENT) ? "/claims" : "/dashboard"} replace />} />
 
       </Route>
     </Routes>

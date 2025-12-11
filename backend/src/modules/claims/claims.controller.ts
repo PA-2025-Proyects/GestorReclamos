@@ -70,10 +70,29 @@ export class ClaimsController {
         query.maskInternalAreas = true;
     }
 
+    if (req.user.role === UserRole.AGENT) {
+        // Force filter by Agent's Area
+        // We expect req.user.area to be populated (either ID or object)
+        const areaId = req.user.area?._id || req.user.area;
+        if (areaId) {
+            query.areaId = areaId.toString();
+        } else {
+            // If agent has no area, what should happen? 
+            // Maybe they see nothing, or maybe everything (bad).
+            // Let's assume they should see nothing if they aren't assigned an area.
+            // Or we throw an error? Or return empty list.
+            // Returning empty list is safer.
+            // But for now, let's just log a warning and maybe filter by a non-existent ID.
+             console.warn(`Agent ${req.user.email} has no area assigned.`);
+             query.areaId = "000000000000000000000000"; // Dummy ID to return nothing
+        }
+    }
+
     return this.claimsService.findAll(query);
   }
 
   @Get(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
   async findOne(@Param('id') id: string, @Request() req) {
     const options: any = {};
     
@@ -95,6 +114,8 @@ export class ClaimsController {
   }
 
   @Delete(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR)
   remove(@Param('id') id: string) {
     return this.claimsService.remove(id);
   }

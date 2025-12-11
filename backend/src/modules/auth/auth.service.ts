@@ -26,7 +26,8 @@ export class AuthService {
         _id: user._id, // Explicitly include _id for frontend compatibility
         role: user.role, 
         name: user.name,
-        client: user._id // The User IS the Client
+        client: user._id, // The User IS the Client
+        area: user.area // Include area for RBAC
     };
     return {
       access_token: this.jwtService.sign(payload),
