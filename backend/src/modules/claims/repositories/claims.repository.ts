@@ -16,6 +16,7 @@ export class ClaimsRepository extends BaseRepository<Claim> {
   async findById(id: string): Promise<Claim> {
     const entity = await this.claimModel.findById(id)
         .populate('client')
+        .populate('project')
         .populate({
             path: 'area',
             populate: { path: 'parentArea' }
@@ -33,6 +34,7 @@ export class ClaimsRepository extends BaseRepository<Claim> {
   async findAll(filter: any = {}): Promise<Claim[]> {
     return this.claimModel.find({ ...filter, deletedAt: null })
         .populate('client')
+        .populate('project')
         .populate({
             path: 'area',
             populate: { path: 'parentArea' }
