@@ -32,8 +32,8 @@ export class CreateClaimDto {
   projectId: string;
 
   @IsString()
-  @IsOptional()
-  areaId?: string;
+  @IsNotEmpty()
+  areaId: string;
   
   @IsArray()
   @IsOptional()

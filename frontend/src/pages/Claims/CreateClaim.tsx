@@ -119,6 +119,12 @@ const CreateClaim: React.FC = () => {
         return;
     }
 
+    if (!selectedAreaId) {
+        setError('Debes seleccionar un área.');
+        setLoading(false);
+        return;
+    }
+
     try {
       const payload = {
         title,
@@ -128,7 +134,7 @@ const CreateClaim: React.FC = () => {
         criticality,
         clientId: selectedClientId,
         projectId: selectedProjectId,
-        areaId: selectedAreaId || undefined,
+        areaId: selectedAreaId,
         attachments,
       };
 
@@ -224,9 +230,10 @@ const CreateClaim: React.FC = () => {
                     <select
                         value={selectedAreaId}
                         onChange={(e) => setSelectedAreaId(e.target.value)}
+                        required
                         style={{ width: '100%', padding: '0.75rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', outline: 'none', backgroundColor: 'white', color: '#111827' }}
                     >
-                        <option value="">Seleccionar Área (Opcional)</option>
+                        <option value="">Seleccionar Área</option>
                         {areas.map(area => (
                             <option key={area._id} value={area._id}>{area.name}</option>
                         ))}

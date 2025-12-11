@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
-import { ProjectType } from '../../types';
+import { ProjectType, UserRole } from '../../types';
 import type { Project, User } from '../../types';
+import { useAuth } from '../../context/AuthContext';
 
 const ProjectsList: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -185,13 +187,15 @@ const ProjectsList: React.FC = () => {
                 <th style={{ padding: '1rem', fontWeight: '600', color: '#4B5563' }}>Nombre</th>
                 <th style={{ padding: '1rem', fontWeight: '600', color: '#4B5563' }}>Tipo</th>
                 <th style={{ padding: '1rem', fontWeight: '600', color: '#4B5563' }}>Cliente</th>
-                <th style={{ padding: '1rem', fontWeight: '600', color: '#4B5563' }}>Acciones</th>
+                {user?.role !== UserRole.AGENT && (
+                  <th style={{ padding: '1rem', fontWeight: '600', color: '#4B5563' }}>Acciones</th>
+                )}
                 </tr>
             </thead>
             <tbody>
                 {currentItems.length === 0 ? (
                     <tr>
-                        <td colSpan={4} style={{ padding: '2rem', textAlign: 'center', color: '#6B7280' }}>
+                        <td colSpan={user?.role !== UserRole.AGENT ? 4 : 3} style={{ padding: '2rem', textAlign: 'center', color: '#6B7280' }}>
                             No hay proyectos registrados.
                         </td>
                     </tr>
@@ -210,6 +214,7 @@ const ProjectsList: React.FC = () => {
                         <td style={{ padding: '1rem', color: '#374151' }}>
                             {getClientName(project.client)}
                         </td>
+                        {user?.role !== UserRole.AGENT && (
                         <td style={{ padding: '1rem', whiteSpace: 'nowrap' }}>
                             <button
                                 onClick={() => navigate(`/projects/edit/${project._id}`)}
@@ -241,6 +246,7 @@ const ProjectsList: React.FC = () => {
                                 Eliminar
                             </button>
                         </td>
+                        )}
                     </tr>
                     ))
                 )}

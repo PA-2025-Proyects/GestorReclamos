@@ -14,15 +14,19 @@ const Sidebar: React.FC<SidebarProps> = ({ onLogout, user, isCollapsed }) => {
 
   let menuItems: { path: string; label: string; icon: string }[] = [];
 
-  if (user?.role !== UserRole.CLIENT) {
+  if (user?.role !== UserRole.CLIENT && user?.role !== UserRole.AGENT) {
     menuItems.push({ path: '/dashboard', label: 'Dashboard', icon: '📊' });
   }
 
   menuItems.push({ path: '/claims', label: 'Reclamos', icon: '📋' });
 
+  if (user?.role !== UserRole.CLIENT) {
+      menuItems.push({ path: '/my-claims', label: 'Reclamos Asignados', icon: '📥' });
+  }
+
   // Client only sees Dashboard (removed) and Claims.
   // Others see Clients (as Users with role Client).
-  if (user?.role !== UserRole.CLIENT) {
+  if (user?.role !== UserRole.CLIENT && user?.role !== UserRole.AGENT) {
       menuItems.push(
           { path: '/users', label: 'Usuarios', icon: '👥' },
       );

@@ -92,13 +92,18 @@ export class ClaimsService {
       let area: any = null;
       if (createClaimDto.areaId) {
           area = await this.areasRepository.findById(createClaimDto.areaId);
+          if (!area) {
+              throw new NotFoundException('Area not found');
+          }
+      } else {
+           throw new Error('Area is required');
       }
 
       const newClaim = await this.claimsRepository.create({
           ...createClaimDto,
           client: client._id,
           project: project._id,
-          area: area ? area._id : null,
+          area: area._id,
           status: ClaimStatus.OPEN
       }, session);
 
@@ -142,6 +147,10 @@ export class ClaimsService {
     
     if (query.projectId) {
         filter.project = new Types.ObjectId(query.projectId);
+    }
+
+    if (query.assignedTo) {
+        filter.assignedTo = new Types.ObjectId(query.assignedTo);
     }
 
     if (query.areaId) {
@@ -206,6 +215,12 @@ export class ClaimsService {
     try {
         const currentClaim = await this.claimsRepository.findById(id);
         
+        // Prevent editing client and project
+        delete (updateClaimDto as any).clientId;
+        delete (updateClaimDto as any).projectId;
+        delete (updateClaimDto as any).client;
+        delete (updateClaimDto as any).project;
+
         const updateData: any = { ...updateClaimDto };
         let historyAction: HistoryAction | null = null;
         let description = 'Claim updated';
@@ -219,7 +234,7 @@ export class ClaimsService {
         // Handle Area Change
         if (updateClaimDto.areaId && updateClaimDto.areaId !== currentClaim.area?.toString()) {
              const area = await this.areasRepository.findById(updateClaimDto.areaId);
-             updateData.area = area;
+             updateData.area = area._id;
              newArea = area as any;
              historyAction = HistoryAction.AREA_CHANGED;
              description = `Area changed from ${previousArea?.['name'] || 'None'} to ${area.name}`;
@@ -233,7 +248,7 @@ export class ClaimsService {
         // Handle Assignment Change
         if (updateClaimDto.assignedTo && updateClaimDto.assignedTo !== currentClaim.assignedTo?.toString()) {
             const user = await this.usersRepository.findById(updateClaimDto.assignedTo);
-            updateData.assignedTo = user;
+            updateData.assignedTo = user._id;
             newAssignee = user as any;
             if (!historyAction) historyAction = HistoryAction.ASSIGNED; // Prefer specific actions
             description = `Assigned to ${user.name}`;
@@ -254,7 +269,7 @@ export class ClaimsService {
                 updateData.resolvedAt = new Date();
                 if (updateClaimDto.userId) {
                      const user = await this.usersRepository.findById(updateClaimDto.userId);
-                     updateData.resolvedBy = user;
+                     updateData.resolvedBy = user._id;
                 }
             }
         }

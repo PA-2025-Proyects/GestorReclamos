@@ -5,7 +5,11 @@ import { useAuth } from '../../context/AuthContext';
 import { ClaimStatus, ClaimPriority, UserRole } from '../../types';
 import type { Claim, Area } from '../../types';
 
-const ClaimsList: React.FC = () => {
+interface ClaimsListProps {
+    onlyMine?: boolean;
+}
+
+const ClaimsList: React.FC<ClaimsListProps> = ({ onlyMine = false }) => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const isClient = user?.role === UserRole.CLIENT;
@@ -27,8 +31,11 @@ const ClaimsList: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    // If filtering by "my claims", wait until user is loaded
+    if (onlyMine && !user) return;
+    
     fetchClaims();
-  }, [filterStatus, filterPriority, filterArea]); // Re-fetch when filters change
+  }, [filterStatus, filterPriority, filterArea, onlyMine, user]); // Re-fetch when filters or user change
 
   const fetchAreas = async () => {
       try {
@@ -45,7 +52,17 @@ const ClaimsList: React.FC = () => {
       if (filterPriority) params.priority = filterPriority;
       if (filterArea) params.areaId = filterArea;
       if (searchTerm) params.search = searchTerm;
+      if (onlyMine) {
+          if (user?._id) {
+            params.assignedTo = user._id;
+          } else {
+             // User not ready yet, but we shouldn't be here due to useEffect check
+             // However, just in case, we can return or handle it.
+             console.warn("User ID missing for onlyMine filter");
+          }
+      }
 
+      // console.log('Fetching claims with params:', params); // DEBUG
       const response = await api.get('/claims', { params });
       setClaims(response.data);
       setCurrentPage(1);
@@ -132,7 +149,7 @@ const ClaimsList: React.FC = () => {
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
-        <h1 style={{ fontSize: '1.875rem', fontWeight: 'bold', color: '#111827' }}>Reclamos</h1>
+        <h1 style={{ fontSize: '1.875rem', fontWeight: 'bold', color: '#111827' }}>{onlyMine ? 'Reclamos Asignados' : 'Reclamos'}</h1>
         <button 
             style={{ 
                 backgroundColor: '#2563EB', 
@@ -235,9 +252,10 @@ const ClaimsList: React.FC = () => {
               <th style={{ padding: '1rem', fontWeight: '600', color: '#4B5563' }}>Título</th>
               {!isClient && <th style={{ padding: '1rem', fontWeight: '600', color: '#4B5563' }}>Cliente</th>}
               <th style={{ padding: '1rem', fontWeight: '600', color: '#4B5563' }}>Proyecto</th>
+              <th style={{ padding: '1rem', fontWeight: '600', color: '#4B5563' }}>Área</th>
               <th style={{ padding: '1rem', fontWeight: '600', color: '#4B5563' }}>Estado</th>
               <th style={{ padding: '1rem', fontWeight: '600', color: '#4B5563' }}>Prioridad</th>
-              {!isClient && <th style={{ padding: '1rem', fontWeight: '600', color: '#4B5563' }}>Asignado a</th>}
+              {!isClient && !onlyMine && <th style={{ padding: '1rem', fontWeight: '600', color: '#4B5563' }}>Asignado a</th>}
               <th style={{ padding: '1rem', fontWeight: '600', color: '#4B5563' }}>Fecha</th>
               <th style={{ padding: '1rem', fontWeight: '600', color: '#4B5563' }}>Acciones</th>
             </tr>
@@ -269,6 +287,9 @@ const ClaimsList: React.FC = () => {
                         <div style={{ fontSize: '0.875rem', color: '#6B7280' }}>{claim.project?.name || '-'}</div>
                     </td>
                     <td style={{ padding: '1rem' }}>
+                        <div style={{ fontSize: '0.875rem', color: '#6B7280' }}>{claim.area?.name || '-'}</div>
+                    </td>
+                    <td style={{ padding: '1rem' }}>
                         <span style={{ 
                             padding: '0.25rem 0.75rem', 
                             borderRadius: '9999px', 
@@ -286,7 +307,7 @@ const ClaimsList: React.FC = () => {
                             <span style={{ color: '#374151' }}>{claim.priority}</span>
                         </div>
                     </td>
-                    {!isClient && (
+                    {!isClient && !onlyMine && (
                     <td style={{ padding: '1rem', color: '#4B5563' }}>
                         {claim.assignedTo?.name || 'Sin asignar'}
                     </td>
@@ -327,6 +348,7 @@ const ClaimsList: React.FC = () => {
                         >
                             Editar
                         </button>
+                        {user?.role !== UserRole.AGENT && (
                         <button
                             onClick={() => handleDelete(claim._id)}
                             style={{
@@ -341,6 +363,7 @@ const ClaimsList: React.FC = () => {
                         >
                             Eliminar
                         </button>
+                        )}
                         </>
                         )}
                     </td>

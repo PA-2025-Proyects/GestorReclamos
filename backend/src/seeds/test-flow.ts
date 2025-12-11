@@ -3,6 +3,7 @@ import { AppModule } from '../app.module';
 import { UsersService } from '../modules/users/users.service';
 import { ProjectsService } from '../modules/projects/projects.service';
 import { ClaimsService } from '../modules/claims/claims.service';
+import { AreasService } from '../modules/areas/areas.service';
 import { AuthService } from '../modules/auth/auth.service';
 import { UserRole } from '../modules/users/entities/user.entity';
 import { ProjectType } from '../modules/projects/entities/project.entity';
@@ -13,6 +14,7 @@ async function bootstrap() {
   const usersService = app.get(UsersService);
   const projectsService = app.get(ProjectsService);
   const claimsService = app.get(ClaimsService);
+  const areasService = app.get(AreasService);
   const authService = app.get(AuthService);
 
   const email = 'cliente@test.com';
@@ -56,6 +58,13 @@ async function bootstrap() {
 
       // 3. Create Claim
       console.log('Creando reclamo...');
+      
+      const areas = await areasService.findAll();
+      if (areas.length === 0) {
+        throw new Error('No hay áreas creadas. Ejecuta npm run seed:admin primero (o crea un área manualmente).');
+      }
+      const area = areas[0];
+
       const claimDto = {
           title: 'Reclamo de Prueba E2E',
           description: 'Reclamo creado automáticamente por script de prueba',
@@ -63,7 +72,8 @@ async function bootstrap() {
           priority: ClaimPriority.HIGH,
           criticality: ClaimCriticality.MEDIUM,
           projectId: project._id.toString(),
-          clientId: user._id.toString() // Controller does this automatically
+          clientId: user._id.toString(), // Controller does this automatically
+          areaId: area._id.toString()
       };
 
       const claim = await claimsService.create(claimDto);

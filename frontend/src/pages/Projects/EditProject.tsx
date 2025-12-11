@@ -26,6 +26,12 @@ const EditProject: React.FC = () => {
     // Wait for user to be loaded
     if (!user) return;
 
+    // Security check for Agent
+    if (user.role === UserRole.AGENT) {
+        navigate('/projects');
+        return;
+    }
+
     const loadData = async () => {
         try {
             // Fetch Clients
