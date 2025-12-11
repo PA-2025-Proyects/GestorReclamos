@@ -17,6 +17,9 @@ export class User extends BaseEntity {
   @Prop({ required: true, unique: true })
   email: string;
 
+  @Prop({ required: true })
+  password: string;
+
   @Prop({ required: true, enum: UserRole, default: UserRole.AGENT })
   role: UserRole;
 

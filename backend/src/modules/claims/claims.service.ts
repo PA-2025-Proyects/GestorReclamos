@@ -12,11 +12,15 @@ import { ClientSession, Types } from 'mongoose';
 
 import { AddFeedbackDto } from './dto/add-feedback.dto';
 
+import { InternalCommentsRepository } from './repositories/internal-comments.repository';
+import { CreateInternalCommentDto } from './dto/create-internal-comment.dto';
+
 @Injectable()
 export class ClaimsService {
   constructor(
     private readonly claimsRepository: ClaimsRepository,
     private readonly historyRepository: ClaimHistoryRepository,
+    private readonly commentsRepository: InternalCommentsRepository,
     private readonly clientsRepository: ClientsRepository,
     private readonly areasRepository: AreasRepository,
     private readonly usersRepository: UsersRepository,
@@ -29,9 +33,35 @@ export class ClaimsService {
       } as any);
   }
 
+  async addInternalComment(claimId: string, userId: string, createCommentDto: CreateInternalCommentDto) {
+    const claim = await this.claimsRepository.findById(claimId);
+    const user = await this.usersRepository.findById(userId);
+
+    const comment = await this.commentsRepository.create({
+        claim: claim,
+        user: user,
+        message: createCommentDto.message,
+        attachments: createCommentDto.attachments || []
+    });
+
+    // Optionally record in history that a comment was added
+    await this.historyRepository.create({
+        claim: claim,
+        action: HistoryAction.COMMENT_ADDED,
+        description: 'Internal comment added',
+        performedBy: user as any
+    });
+
+    return comment;
+  }
+
+  async getInternalComments(claimId: string) {
+      return this.commentsRepository.findByClaimId(claimId);
+  }
+
   async create(createClaimDto: CreateClaimDto) {
-    const session = await this.claimsRepository.startSession();
-    session.startTransaction();
+    // const session = await this.claimsRepository.startSession();
+    // session.startTransaction();
 
     try {
       const client = await this.clientsRepository.findById(createClaimDto.clientId);
@@ -45,7 +75,7 @@ export class ClaimsService {
           client: client as any,
           area: area as any,
           status: ClaimStatus.OPEN
-      }, session);
+      });
 
       // Create history entry
       await this.historyRepository.create({
@@ -54,15 +84,15 @@ export class ClaimsService {
           description: 'Claim created',
           newArea: area as any,
           newStatus: ClaimStatus.OPEN,
-      }, session);
+      });
 
-      await session.commitTransaction();
+      // await session.commitTransaction();
       return newClaim;
     } catch (error) {
-      await session.abortTransaction();
+      // await session.abortTransaction();
       throw error;
     } finally {
-      session.endSession();
+      // session.endSession();
     }
   }
 
@@ -79,8 +109,8 @@ export class ClaimsService {
   }
 
   async update(id: string, updateClaimDto: UpdateClaimDto) {
-    const session = await this.claimsRepository.startSession();
-    session.startTransaction();
+    // const session = await this.claimsRepository.startSession();
+    // session.startTransaction();
 
     try {
         const currentClaim = await this.claimsRepository.findById(id);
@@ -131,7 +161,7 @@ export class ClaimsService {
             }
         }
         
-        const updatedClaim = await this.claimsRepository.update(id, updateData, session);
+        const updatedClaim = await this.claimsRepository.update(id, updateData); //, session
         
         // Record History if significant change occurred
         if (historyAction || updateClaimDto.resolutionSummary) {
@@ -151,17 +181,17 @@ export class ClaimsService {
                  newAssignee: newAssignee as any,
                  previousStatus: previousStatus,
                  newStatus: newStatus
-             }, session);
+             }); //, session
         }
 
-        await session.commitTransaction();
+        // await session.commitTransaction();
         return updatedClaim;
 
     } catch (error) {
-        await session.abortTransaction();
+        // await session.abortTransaction();
         throw error;
     } finally {
-        session.endSession();
+        // session.endSession();
     }
   }
 
