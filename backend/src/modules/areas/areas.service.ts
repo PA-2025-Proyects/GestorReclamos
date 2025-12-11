@@ -15,6 +15,10 @@ export class AreasService {
     return this.areasRepository.findAll();
   }
 
+  async findAllPublic() {
+    return this.areasRepository.findPublicAreas();
+  }
+
   async findOne(id: string) {
     return this.areasRepository.findById(id);
   }

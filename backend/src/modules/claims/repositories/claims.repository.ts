@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { Connection, Model, Types } from 'mongoose';
 import { BaseRepository } from '../../../common/repositories/base.repository';
@@ -11,6 +11,35 @@ export class ClaimsRepository extends BaseRepository<Claim> {
     @InjectConnection() private readonly dbConnection: Connection,
   ) {
     super(claimModel, dbConnection);
+  }
+
+  async findById(id: string): Promise<Claim> {
+    const entity = await this.claimModel.findById(id)
+        .populate('client')
+        .populate({
+            path: 'area',
+            populate: { path: 'parentArea' }
+        })
+        .populate('assignedTo')
+        .populate('resolvedBy')
+        .exec();
+
+    if (!entity || entity.deletedAt) {
+        throw new NotFoundException('Claim not found');
+    }
+    return entity;
+  }
+
+  async findAll(filter: any = {}): Promise<Claim[]> {
+    return this.claimModel.find({ ...filter, deletedAt: null })
+        .populate('client')
+        .populate({
+            path: 'area',
+            populate: { path: 'parentArea' }
+        })
+        .populate('assignedTo')
+        .populate('resolvedBy')
+        .exec();
   }
 
   async getClaimsByClientLastMonth(clientId: string): Promise<Claim[]> {

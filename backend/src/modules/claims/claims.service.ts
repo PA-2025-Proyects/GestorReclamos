@@ -14,6 +14,7 @@ import { AddFeedbackDto } from './dto/add-feedback.dto';
 
 import { InternalCommentsRepository } from './repositories/internal-comments.repository';
 import { CreateInternalCommentDto } from './dto/create-internal-comment.dto';
+import { NotificationsService } from '../notifications/notifications.service';
 
 @Injectable()
 export class ClaimsService {
@@ -24,6 +25,7 @@ export class ClaimsService {
     private readonly clientsRepository: ClientsRepository,
     private readonly areasRepository: AreasRepository,
     private readonly usersRepository: UsersRepository,
+    private readonly notificationsService: NotificationsService,
   ) {}
 
   async addFeedback(id: string, addFeedbackDto: AddFeedbackDto) {
@@ -132,7 +134,9 @@ export class ClaimsService {
              newArea = area as any;
              historyAction = HistoryAction.AREA_CHANGED;
              description = `Area changed from ${previousArea?.['name'] || 'None'} to ${area.name}`;
-             // TODO: Send notification logic here
+             
+             // Send notification
+             this.notificationsService.notifyAreaChange(id, previousArea?.['name'] || 'None', area.name);
         }
 
         // Handle Assignment Change
@@ -142,7 +146,9 @@ export class ClaimsService {
             newAssignee = user as any;
             if (!historyAction) historyAction = HistoryAction.ASSIGNED; // Prefer specific actions
             description = `Assigned to ${user.name}`;
-             // TODO: Send notification logic here
+             
+             // Send notification
+             this.notificationsService.notifyAssigneeChange(id, user.name, user.email);
         }
 
         // Handle Status Change

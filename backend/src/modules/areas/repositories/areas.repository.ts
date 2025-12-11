@@ -12,4 +12,8 @@ export class AreasRepository extends BaseRepository<Area> {
   ) {
     super(areaModel, dbConnection);
   }
+
+  async findPublicAreas(): Promise<Area[]> {
+    return this.areaModel.find({ isInternal: false, deletedAt: null }).exec();
+  }
 }

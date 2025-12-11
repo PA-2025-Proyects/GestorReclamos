@@ -12,6 +12,11 @@ export class AreasController {
     return this.areasService.create(createAreaDto);
   }
 
+  @Get('public')
+  findAllPublic() {
+    return this.areasService.findAllPublic();
+  }
+
   @Get()
   findAll() {
     return this.areasService.findAll();
