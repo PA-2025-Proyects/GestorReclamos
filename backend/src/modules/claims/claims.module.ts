@@ -12,6 +12,8 @@ import { ClientsModule } from '../clients/clients.module';
 import { AreasModule } from '../areas/areas.module';
 import { UsersModule } from '../users/users.module';
 
+import { ClaimsMapper } from './claims.mapper';
+
 @Module({
   imports: [
     MongooseModule.forFeature([
@@ -28,7 +30,8 @@ import { UsersModule } from '../users/users.module';
     ClaimsService, 
     ClaimsRepository, 
     ClaimHistoryRepository,
-    InternalCommentsRepository
+    InternalCommentsRepository,
+    ClaimsMapper
   ],
   exports: [ClaimsService, ClaimsRepository],
 })

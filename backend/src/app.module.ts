@@ -10,11 +10,11 @@ import { ClaimsModule } from './modules/claims/claims.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { AuthModule } from './modules/auth/auth.module';
 
+import { NotificationsModule } from './modules/notifications/notifications.module';
+
 @Module({
   imports: [
-    ConfigModule.forRoot({
-      isGlobal: true,
-    }),
+    ConfigModule.forRoot({ isGlobal: true }),
     MongooseModule.forRootAsync({
       imports: [ConfigModule],
       useFactory: async (configService: ConfigService) => ({
@@ -22,12 +22,13 @@ import { AuthModule } from './modules/auth/auth.module';
       }),
       inject: [ConfigService],
     }),
+    AuthModule,
+    UsersModule,
     ClientsModule,
     AreasModule,
-    UsersModule,
     ClaimsModule,
     ReportsModule,
-    AuthModule,
+    NotificationsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

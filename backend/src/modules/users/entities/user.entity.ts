@@ -7,6 +7,7 @@ export enum UserRole {
   ADMIN = 'Admin',
   AGENT = 'Agent',
   SUPERVISOR = 'Supervisor',
+  CLIENT = 'Client',
 }
 
 @Schema()

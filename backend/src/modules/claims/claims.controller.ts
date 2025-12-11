@@ -6,9 +6,15 @@ import { AddFeedbackDto } from './dto/add-feedback.dto';
 import { CreateInternalCommentDto } from './dto/create-internal-comment.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 
+import { ClaimsMapper } from './claims.mapper';
+import { UserRole } from '../users/entities/user.entity';
+
 @Controller('claims')
 export class ClaimsController {
-  constructor(private readonly claimsService: ClaimsService) {}
+  constructor(
+    private readonly claimsService: ClaimsService,
+    private readonly claimsMapper: ClaimsMapper
+  ) {}
 
   @Post(':id/feedback')
   addFeedback(@Param('id') id: string, @Body() addFeedbackDto: AddFeedbackDto) {
@@ -38,8 +44,14 @@ export class ClaimsController {
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.claimsService.findOne(id);
+  async findOne(@Param('id') id: string, @Request() req) {
+    const claim = await this.claimsService.findOne(id);
+    
+    // Default to Client view if not authenticated or if role is Client
+    if (!req.user || req.user.role === UserRole.CLIENT) {
+        return this.claimsMapper.toClientDto(claim);
+    }
+    return claim;
   }
 
   @Get(':id/history')

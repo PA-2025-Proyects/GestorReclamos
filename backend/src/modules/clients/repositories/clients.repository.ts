@@ -12,4 +12,8 @@ export class ClientsRepository extends BaseRepository<Client> {
   ) {
     super(clientModel, dbConnection);
   }
+
+  async findByEmail(email: string): Promise<Client | null> {
+    return this.clientModel.findOne({ email, deletedAt: null }).exec();
+  }
 }
