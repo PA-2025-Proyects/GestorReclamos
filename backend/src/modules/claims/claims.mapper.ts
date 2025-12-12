@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Claim } from './entities/claim.entity';
+import { Claim, ClaimStatus } from './entities/claim.entity';
 
 @Injectable()
 export class ClaimsMapper {
@@ -37,7 +37,7 @@ export class ClaimsMapper {
       attachments: claim.attachments,
       feedback: claim.feedback,
       feedbackRating: claim.feedbackRating,
-      resolutionSummary: claim.status === 'Resolved' || claim.status === 'Closed' ? claim.resolutionSummary : null
+      resolutionSummary: claim.status === ClaimStatus.RESOLVED ? claim.resolutionSummary : null
     };
   }
 }

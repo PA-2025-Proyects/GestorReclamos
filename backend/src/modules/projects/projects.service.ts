@@ -1,11 +1,17 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, BadRequestException, Inject, forwardRef } from '@nestjs/common';
 import { ProjectsRepository } from './repositories/projects.repository';
 import { CreateProjectDto } from './dto/create-project.dto';
 import { UpdateProjectDto } from './dto/update-project.dto';
+import { ClaimsService } from '../claims/claims.service';
+import { ClaimStatus } from '../claims/entities/claim.entity';
 
 @Injectable()
 export class ProjectsService {
-  constructor(private readonly projectsRepository: ProjectsRepository) {}
+  constructor(
+    private readonly projectsRepository: ProjectsRepository,
+    @Inject(forwardRef(() => ClaimsService))
+    private readonly claimsService: ClaimsService,
+  ) {}
 
   create(createProjectDto: CreateProjectDto) {
     return this.projectsRepository.create({
@@ -46,7 +52,19 @@ export class ProjectsService {
     return this.projectsRepository.update(id, updateProjectDto);
   }
 
-  remove(id: string) {
+  async remove(id: string) {
+    // Check for unresolved claims associated with this project
+    const claims = await this.claimsService.findAll({ projectId: id });
+    const unresolvedClaims = claims.filter(claim => 
+        claim.status !== ClaimStatus.RESOLVED
+    );
+
+    if (unresolvedClaims.length > 0) {
+        throw new BadRequestException(
+            `No se puede eliminar el proyecto porque tiene ${unresolvedClaims.length} reclamo(s) pendiente(s).`
+        );
+    }
+
     return this.projectsRepository.softDelete(id);
   }
 }

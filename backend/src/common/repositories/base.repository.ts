@@ -14,6 +14,10 @@ export abstract class BaseRepository<T extends BaseEntity> {
     return createdEntity.save(saveOptions);
   }
 
+  async findOneOptional(filter: any): Promise<T | null> {
+    return this.model.findOne({ ...filter, deletedAt: null }).exec();
+  }
+
   async findOne(filter: any): Promise<T> {
     const entity = await this.model.findOne({ ...filter, deletedAt: null }).exec();
     if (!entity) {

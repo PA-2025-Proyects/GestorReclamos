@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
+import { ClaimStatus } from '../types';
 import type { DashboardStats } from '../types';
 import {
   BarChart,
@@ -65,10 +66,9 @@ const Dashboard: React.FC = () => {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'Open': return '#3B82F6'; // Blue
-      case 'In Progress': return '#F59E0B'; // Yellow
-      case 'Resolved': return '#10B981'; // Green
-      case 'Closed': return '#6B7280'; // Gray
+      case ClaimStatus.PENDING: return '#3B82F6'; // Blue
+      case ClaimStatus.IN_PROCESS: return '#F59E0B'; // Yellow
+      case ClaimStatus.RESOLVED: return '#10B981'; // Green
       default: return '#6B7280';
     }
   };
@@ -118,10 +118,9 @@ const Dashboard: React.FC = () => {
                               <YAxis />
                               <Tooltip />
                               <Legend />
-                              <Bar dataKey="Open" stackId="a" fill="#3B82F6" name="Abierto" />
-                              <Bar dataKey="In Progress" stackId="a" fill="#F59E0B" name="En Progreso" />
-                              <Bar dataKey="Resolved" stackId="a" fill="#10B981" name="Resuelto" />
-                              <Bar dataKey="Closed" stackId="a" fill="#6B7280" name="Cerrado" />
+                              <Bar dataKey={ClaimStatus.PENDING} stackId="a" fill="#3B82F6" name="Pendiente" />
+                              <Bar dataKey={ClaimStatus.IN_PROCESS} stackId="a" fill="#F59E0B" name="En Proceso" />
+                              <Bar dataKey={ClaimStatus.RESOLVED} stackId="a" fill="#10B981" name="Resuelto" />
                           </BarChart>
                       </ResponsiveContainer>
                   </div>

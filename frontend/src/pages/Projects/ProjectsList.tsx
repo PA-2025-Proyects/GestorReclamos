@@ -70,9 +70,10 @@ const ProjectsList: React.FC = () => {
       if (currentItems.length === 1 && currentPage > 1) {
           setCurrentPage(currentPage - 1);
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
-      alert('Error al eliminar el proyecto');
+      const errorMessage = err.response?.data?.message || 'Error al eliminar el proyecto';
+      alert(errorMessage);
     }
   };
 

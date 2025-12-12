@@ -156,11 +156,9 @@ const ClaimDetails: React.FC = () => {
 
   const getStatusColor = (status: ClaimStatus) => {
     switch (status) {
-      case ClaimStatus.OPEN: return '#10B981';
-      case ClaimStatus.IN_PROGRESS: return '#3B82F6';
-      case ClaimStatus.PENDING: return '#F59E0B';
-      case ClaimStatus.RESOLVED: return '#8B5CF6';
-      case ClaimStatus.CLOSED: return '#6B7280';
+      case ClaimStatus.PENDING: return '#3B82F6';
+      case ClaimStatus.IN_PROCESS: return '#F59E0B';
+      case ClaimStatus.RESOLVED: return '#10B981';
       default: return '#6B7280';
     }
   };
@@ -202,7 +200,6 @@ const ClaimDetails: React.FC = () => {
               {claim.status}
             </span>
           </div>
-          <p style={{ color: '#6B7280' }}>ID: {claim._id}</p>
         </div>
         
         <div style={{ display: 'flex', gap: '0.5rem' }}>
