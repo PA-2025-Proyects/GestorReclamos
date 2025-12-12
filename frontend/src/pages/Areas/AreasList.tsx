@@ -2,9 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
 import type { Area } from '../../types';
+import { useAuth } from '../../context/AuthContext';
+import { UserRole } from '../../types';
 
 const AreasList: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [areas, setAreas] = useState<Area[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -79,6 +82,7 @@ const AreasList: React.FC = () => {
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
         <h1 style={{ fontSize: '1.875rem', fontWeight: 'bold', color: '#111827' }}>Áreas</h1>
+        {user?.role === UserRole.ADMIN && (
         <button 
             style={{ 
                 backgroundColor: '#2563EB', 
@@ -93,6 +97,7 @@ const AreasList: React.FC = () => {
         >
             + Nueva Área
         </button>
+        )}
       </div>
 
       {error && <div style={{ color: 'red', marginBottom: '1rem' }}>{error}</div>}
@@ -181,6 +186,8 @@ const AreasList: React.FC = () => {
                         {area.description || '-'}
                     </td>
                     <td style={{ padding: '1rem', whiteSpace: 'nowrap' }}>
+                        {user?.role === UserRole.ADMIN && (
+                        <>
                         <button
                             onClick={() => navigate(`/areas/edit/${area._id}`)}
                             style={{
@@ -210,6 +217,8 @@ const AreasList: React.FC = () => {
                         >
                             Eliminar
                         </button>
+                        </>
+                        )}
                     </td>
                 </tr>
                 ))
