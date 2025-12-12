@@ -21,6 +21,7 @@ const ClaimDetails: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const isClient = user?.role === UserRole.CLIENT;
+  const isSupervisor = user?.role === UserRole.SUPERVISOR;
 
   const [claim, setClaim] = useState<Claim | null>(null);
   const [history, setHistory] = useState<ClaimHistory[]>([]);
@@ -61,6 +62,18 @@ const ClaimDetails: React.FC = () => {
       const claimRes = responses[0];
       const historyRes = responses[1];
       const commentsRes = !isClient ? responses[2] : { data: [] };
+
+      // Supervisor Area Check: If supervisor, ensure claim is in their area
+      if (isSupervisor && claimRes.data.area) {
+           const claimAreaId = claimRes.data.area._id || claimRes.data.area;
+           const userAreaId = (user?.area as any)?._id || user?.area;
+           
+           if (claimAreaId.toString() !== userAreaId?.toString()) {
+               setError('No tienes permiso para ver este reclamo (Área diferente).');
+               setLoading(false);
+               return;
+           }
+      }
 
       setClaim(claimRes.data);
       setHistory(historyRes.data);

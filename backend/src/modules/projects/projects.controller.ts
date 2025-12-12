@@ -15,7 +15,7 @@ export class ProjectsController {
   ) {}
 
   @Post()
-  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.AGENT, UserRole.CLIENT)
+  @Roles(UserRole.ADMIN, UserRole.AGENT, UserRole.CLIENT)
   async create(@Body() createProjectDto: CreateProjectDto, @Request() req) {
     if (req.user.role === UserRole.CLIENT) {
         // Use the logged-in user's ID as the client
@@ -43,7 +43,7 @@ export class ProjectsController {
   }
 
   @Patch(':id')
-  @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.CLIENT)
+  @Roles(UserRole.ADMIN, UserRole.CLIENT)
   async update(@Param('id') id: string, @Body() updateProjectDto: UpdateProjectDto, @Request() req) {
     if (req.user.role === UserRole.CLIENT) {
         // Ensure the project belongs to the client

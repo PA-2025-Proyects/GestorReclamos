@@ -14,7 +14,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onLogout, user, isCollapsed }) => {
 
   let menuItems: { path: string; label: string; icon: string }[] = [];
 
-  if (user?.role !== UserRole.CLIENT && user?.role !== UserRole.AGENT) {
+  if (user?.role !== UserRole.CLIENT && user?.role !== UserRole.AGENT && user?.role !== UserRole.SUPERVISOR) {
     menuItems.push({ path: '/dashboard', label: 'Dashboard', icon: '📊' });
   }
 

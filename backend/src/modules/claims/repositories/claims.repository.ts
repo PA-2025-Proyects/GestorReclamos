@@ -55,10 +55,10 @@ export class ClaimsRepository extends BaseRepository<Claim> {
     }).exec();
   }
 
-  async getClaimsByMonth(): Promise<any[]> {
+  async getClaimsByMonth(filter: any = {}): Promise<any[]> {
      return this.claimModel.aggregate([
          {
-             $match: { deletedAt: null }
+             $match: { deletedAt: null, ...filter }
          },
          {
              $group: {
@@ -73,23 +73,23 @@ export class ClaimsRepository extends BaseRepository<Claim> {
      ]).exec();
   }
 
-  async getStatsByType(): Promise<any[]> {
+  async getStatsByType(filter: any = {}): Promise<any[]> {
     return this.claimModel.aggregate([
-      { $match: { deletedAt: null } },
+      { $match: { deletedAt: null, ...filter } },
       { $group: { _id: "$type", count: { $sum: 1 } } }
     ]).exec();
   }
 
-  async getStatsByStatus(): Promise<any[]> {
+  async getStatsByStatus(filter: any = {}): Promise<any[]> {
     return this.claimModel.aggregate([
-      { $match: { deletedAt: null } },
+      { $match: { deletedAt: null, ...filter } },
       { $group: { _id: "$status", count: { $sum: 1 } } }
     ]).exec();
   }
 
-  async getStatsByArea(): Promise<any[]> {
+  async getStatsByArea(filter: any = {}): Promise<any[]> {
     return this.claimModel.aggregate([
-      { $match: { deletedAt: null, area: { $ne: null } } },
+      { $match: { deletedAt: null, area: { $ne: null }, ...filter } },
       {
         $lookup: {
           from: 'areas',
@@ -103,9 +103,9 @@ export class ClaimsRepository extends BaseRepository<Claim> {
     ]).exec();
   }
 
-  async getStatsByAssignee(): Promise<any[]> {
+  async getStatsByAssignee(filter: any = {}): Promise<any[]> {
     return this.claimModel.aggregate([
-      { $match: { deletedAt: null, assignedTo: { $ne: null } } },
+      { $match: { deletedAt: null, assignedTo: { $ne: null }, ...filter } },
       {
         $lookup: {
           from: 'users',
@@ -119,12 +119,13 @@ export class ClaimsRepository extends BaseRepository<Claim> {
     ]).exec();
   }
 
-  async getAverageResolutionTime(): Promise<any[]> {
+  async getAverageResolutionTime(filter: any = {}): Promise<any[]> {
     return this.claimModel.aggregate([
       { 
         $match: { 
           deletedAt: null, 
-          resolvedAt: { $exists: true, $ne: null } 
+          resolvedAt: { $exists: true, $ne: null },
+          ...filter
         } 
       },
       {
@@ -142,12 +143,13 @@ export class ClaimsRepository extends BaseRepository<Claim> {
     ]).exec();
   }
 
-  async getAverageResolutionTimeByPriority(): Promise<any[]> {
+  async getAverageResolutionTimeByPriority(filter: any = {}): Promise<any[]> {
     return this.claimModel.aggregate([
       { 
         $match: { 
           deletedAt: null, 
-          resolvedAt: { $exists: true, $ne: null } 
+          resolvedAt: { $exists: true, $ne: null },
+          ...filter
         } 
       },
       {
@@ -165,9 +167,9 @@ export class ClaimsRepository extends BaseRepository<Claim> {
     ]).exec();
   }
 
-  async getTopClients(): Promise<any[]> {
+  async getTopClients(filter: any = {}): Promise<any[]> {
     return this.claimModel.aggregate([
-        { $match: { deletedAt: null } },
+        { $match: { deletedAt: null, ...filter } },
         { $group: { _id: "$client", count: { $sum: 1 } } },
         { $sort: { count: -1 } },
         { $limit: 5 },
@@ -184,7 +186,7 @@ export class ClaimsRepository extends BaseRepository<Claim> {
     ]).exec();
   }
 
-  async getClaimsCreatedVsResolvedLast30Days(): Promise<any[]> {
+  async getClaimsCreatedVsResolvedLast30Days(filter: any = {}): Promise<any[]> {
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
@@ -192,6 +194,7 @@ export class ClaimsRepository extends BaseRepository<Claim> {
         {
             $match: {
                 deletedAt: null,
+                ...filter,
                 $or: [
                     { createdAt: { $gte: thirtyDaysAgo } },
                     { resolvedAt: { $gte: thirtyDaysAgo } }
