@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, ConflictException, NotFoundException } from '@nestjs/common';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UsersRepository } from './repositories/users.repository';
@@ -10,10 +10,26 @@ export class UsersService {
 
   async create(createUserDto: CreateUserDto) {
     const hashedPassword = await bcrypt.hash(createUserDto.password, 10);
-    return this.usersRepository.create({
+    const userToCreate = {
       ...createUserDto,
       password: hashedPassword,
-    } as any);
+    };
+
+    try {
+      const existingUser = await this.usersRepository.findOneWithDeleted({ email: createUserDto.email });
+
+      if (existingUser.deletedAt) {
+        await this.usersRepository.restore(existingUser._id.toString());
+        return this.usersRepository.update(existingUser._id.toString(), userToCreate);
+      } else {
+        throw new ConflictException('User with this email already exists');
+      }
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        return this.usersRepository.create(userToCreate as any);
+      }
+      throw error;
+    }
   }
 
   async findByEmail(email: string) {

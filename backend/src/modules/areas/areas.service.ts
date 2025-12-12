@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, ConflictException, NotFoundException } from '@nestjs/common';
 import { CreateAreaDto } from './dto/create-area.dto';
 import { UpdateAreaDto } from './dto/update-area.dto';
 import { AreasRepository } from './repositories/areas.repository';
@@ -8,7 +8,26 @@ export class AreasService {
   constructor(private readonly areasRepository: AreasRepository) {}
 
   async create(createAreaDto: CreateAreaDto) {
-    return this.areasRepository.create(createAreaDto);
+    try {
+      const existingArea = await this.areasRepository.findOneWithDeleted({
+        $or: [
+          { code: createAreaDto.code },
+          { name: createAreaDto.name }
+        ]
+      });
+
+      if (existingArea.deletedAt) {
+        await this.areasRepository.restore(existingArea._id.toString());
+        return this.areasRepository.update(existingArea._id.toString(), createAreaDto);
+      } else {
+        throw new ConflictException('Area with this name or code already exists');
+      }
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        return this.areasRepository.create(createAreaDto);
+      }
+      throw error;
+    }
   }
 
   async findAll(query: any = {}) {

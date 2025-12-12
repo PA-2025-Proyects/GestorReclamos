@@ -22,6 +22,7 @@ const ClaimDetails: React.FC = () => {
   const { user } = useAuth();
   const isClient = user?.role === UserRole.CLIENT;
   const isSupervisor = user?.role === UserRole.SUPERVISOR;
+  const isAgent = user?.role === UserRole.AGENT;
 
   const [claim, setClaim] = useState<Claim | null>(null);
   const [history, setHistory] = useState<ClaimHistory[]>([]);
@@ -239,7 +240,7 @@ const ClaimDetails: React.FC = () => {
       {/* Tabs */}
       <div style={{ borderBottom: '1px solid #E5E7EB', marginBottom: '1.5rem' }}>
         <div style={{ display: 'flex', gap: '2rem' }}>
-          {['overview', ...(isClient ? [] : ['comments']), 'history', 'feedback'].map((tab) => (
+          {['overview', ...(isClient ? [] : ['comments']), 'history', ...(isAgent ? [] : ['feedback'])].map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab as any)}
@@ -296,7 +297,15 @@ const ClaimDetails: React.FC = () => {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.875rem', color: '#6B7280' }}>Cliente</label>
-                  <p style={{ color: '#111827' }}>{claim.client?.name || 'N/A'}</p>
+                  {claim.client ? (
+                    <div style={{ marginTop: '0.25rem', fontSize: '0.875rem', color: '#111827' }}>
+                        <div style={{ fontWeight: '500', marginBottom: '0.25rem' }}>{claim.client.name}</div>
+                        <div style={{ marginBottom: '0.25rem' }}>Email: {claim.client.email}</div>
+                        <div>Telefono: {claim.client.phone || 'N/A'}</div>
+                    </div>
+                  ) : (
+                    <p style={{ color: '#111827', fontWeight: '500' }}>N/A</p>
+                  )}
                 </div>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.875rem', color: '#6B7280' }}>Proyecto</label>
@@ -511,7 +520,7 @@ const ClaimDetails: React.FC = () => {
         )}
 
         {/* FEEDBACK TAB */}
-        {activeTab === 'feedback' && (
+        {activeTab === 'feedback' && !isAgent && (
           <div>
             <h3 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#111827' }}>Feedback del Cliente</h3>
             

@@ -24,6 +24,7 @@ const ClaimsList: React.FC<ClaimsListProps> = ({ onlyMine = false }) => {
   const [filterStatus, setFilterStatus] = useState<string>('');
   const [filterPriority, setFilterPriority] = useState<string>('');
   const [filterArea, setFilterArea] = useState<string>('');
+  const [filterSort, setFilterSort] = useState<string>('asc');
   const [searchTerm, setSearchTerm] = useState<string>('');
 
   useEffect(() => {
@@ -35,7 +36,7 @@ const ClaimsList: React.FC<ClaimsListProps> = ({ onlyMine = false }) => {
     if (onlyMine && !user) return;
     
     fetchClaims();
-  }, [filterStatus, filterPriority, filterArea, onlyMine, user]); // Re-fetch when filters or user change
+  }, [filterStatus, filterPriority, filterArea, filterSort, onlyMine, user]); // Re-fetch when filters or user change
 
   const fetchAreas = async () => {
       try {
@@ -51,36 +52,13 @@ const ClaimsList: React.FC<ClaimsListProps> = ({ onlyMine = false }) => {
       
       if (filterStatus) {
         params.status = filterStatus;
-      } else {
-        // If no status filter is selected, exclude RESOLVED claims by default
-        // We need to send a list of statuses to include, or a 'not' filter if backend supports it.
-        // Assuming backend supports multiple statuses via comma separation or array, or we filter client side.
-        // Let's check backend implementation. Backend controller takes query.status.
-        // If backend doesn't support complex filters easily, client-side filtering is safer for now,
-        // BUT pagination would be broken.
-        // Let's try to send the "active" statuses explicitly.
-        // ClaimStatus enum: PENDING, IN_PROCESS, RESOLVED
-        // So we send PENDING and IN_PROCESS.
-        // Backend `findAll` does: `if (query.status) filter.status = query.status;`
-        // It likely expects a single string.
-        // We might need to modify backend to accept multiple statuses OR handle it here.
-        // Let's modify this to filter client-side for now if the list is small, OR
-        // better: modify the request to not send status params but filter the result?
-        // No, let's look at the backend code again.
-        // Backend: `filter.status = query.status`. Mongoose handles strict equality usually.
-        // If we want to support "not resolved", we need backend support.
-        
-        // HOWEVER, as a quick fix without touching backend deeply right now (unless I can):
-        // I will implement client-side filtering for the default view since pagination is client-side anyway (slice).
-        // Wait, `claims` state holds ALL claims returned by API?
-        // Yes: `const response = await api.get('/claims', { params }); setClaims(response.data);`
-        // And pagination is `claims.slice(...)`.
-        // So client-side filtering is PERFECTLY FINE here.
       }
-
+      
       if (filterPriority) params.priority = filterPriority;
       if (filterArea) params.areaId = filterArea;
       if (searchTerm) params.search = searchTerm;
+      if (filterSort) params.sort = filterSort;
+      
       if (onlyMine) {
           if (user?._id) {
             params.assignedTo = user._id;
@@ -176,6 +154,43 @@ const ClaimsList: React.FC<ClaimsListProps> = ({ onlyMine = false }) => {
     }
   };
 
+  const handleTakeClaim = async (id: string) => {
+    if (!user?._id) return;
+    try {
+      // Assuming we can update just the assignedTo field using PATCH
+      await api.patch(`/claims/${id}`, { assignedTo: user._id });
+      
+      // Update local state
+      setClaims(claims.map(c => {
+          if (c._id === id) {
+              return { ...c, assignedTo: { _id: user._id, name: user.name, email: user.email, role: user.role } as any };
+          }
+          return c;
+      }));
+      alert('Reclamo asignado correctamente');
+    } catch (err) {
+      console.error(err);
+      alert('Error al asignar el reclamo');
+    }
+  };
+
+  const handleLeaveClaim = async (id: string) => {
+    try {
+        await api.patch(`/claims/${id}`, { assignedTo: null, status: ClaimStatus.PENDING });
+
+        setClaims(claims.map(c => {
+            if (c._id === id) {
+                return { ...c, assignedTo: undefined, status: ClaimStatus.PENDING };
+            }
+            return c;
+        }));
+        alert('Reclamo liberado correctamente');
+    } catch (err) {
+        console.error(err);
+        alert('Error al liberar el reclamo');
+    }
+  };
+
   if (loading) return <div>Cargando reclamos...</div>;
 
   return (
@@ -241,6 +256,18 @@ const ClaimsList: React.FC<ClaimsListProps> = ({ onlyMine = false }) => {
              </select>
           </div>
 
+          <div style={{ display: 'flex', flexDirection: 'column', minWidth: '150px' }}>
+             <label style={{ fontSize: '0.875rem', fontWeight: '500', color: '#374151', marginBottom: '0.25rem' }}>Orden</label>
+             <select
+                value={filterSort}
+                onChange={(e) => setFilterSort(e.target.value)}
+                style={{ padding: '0.5rem', border: '1px solid #D1D5DB', borderRadius: '0.375rem', backgroundColor: 'white', color: 'black' }}
+             >
+                <option value="asc">Más antiguos</option>
+                <option value="desc">Más recientes</option>
+             </select>
+          </div>
+
           <button 
              type="submit"
              style={{ 
@@ -287,7 +314,7 @@ const ClaimsList: React.FC<ClaimsListProps> = ({ onlyMine = false }) => {
               <th style={{ padding: '1rem', fontWeight: '600', color: '#4B5563' }}>Área</th>
               <th style={{ padding: '1rem', fontWeight: '600', color: '#4B5563' }}>Estado</th>
               <th style={{ padding: '1rem', fontWeight: '600', color: '#4B5563' }}>Prioridad</th>
-              {!isClient && !onlyMine && <th style={{ padding: '1rem', fontWeight: '600', color: '#4B5563' }}>Asignado a</th>}
+              {!isClient && !onlyMine && <th style={{ padding: '1rem', fontWeight: '600', color: '#4B5563', whiteSpace: 'nowrap' }}>Asignado a</th>}
               <th style={{ padding: '1rem', fontWeight: '600', color: '#4B5563' }}>Fecha</th>
               <th style={{ padding: '1rem', fontWeight: '600', color: '#4B5563' }}>Acciones</th>
             </tr>
@@ -321,14 +348,16 @@ const ClaimsList: React.FC<ClaimsListProps> = ({ onlyMine = false }) => {
                     <td style={{ padding: '1rem' }}>
                         <div style={{ fontSize: '0.875rem', color: '#6B7280' }}>{claim.area?.name || '-'}</div>
                     </td>
-                    <td style={{ padding: '1rem' }}>
+                    <td style={{ padding: '1rem', whiteSpace: 'nowrap' }}>
                         <span style={{ 
                             padding: '0.25rem 0.75rem', 
                             borderRadius: '9999px', 
                             fontSize: '0.75rem', 
                             fontWeight: '500',
                             backgroundColor: `${getStatusColor(claim.status)}20`,
-                            color: getStatusColor(claim.status)
+                            color: getStatusColor(claim.status),
+                            whiteSpace: 'nowrap',
+                            display: 'inline-block'
                         }}>
                             {claim.status}
                         </span>
@@ -363,6 +392,40 @@ const ClaimsList: React.FC<ClaimsListProps> = ({ onlyMine = false }) => {
                         >
                             Ver
                         </button>
+                        {(user?.role === UserRole.AGENT || user?.role === UserRole.SUPERVISOR) && !claim.assignedTo && (
+                            <button
+                                onClick={() => handleTakeClaim(claim._id)}
+                                style={{
+                                    backgroundColor: '#F59E0B',
+                                    color: 'white',
+                                    padding: '0.5rem 1rem',
+                                    borderRadius: '0.375rem',
+                                    border: 'none',
+                                    cursor: 'pointer',
+                                    fontWeight: '600',
+                                    marginRight: '0.5rem'
+                                }}
+                            >
+                                Tomar
+                            </button>
+                        )}
+                        {(user?.role === UserRole.AGENT || user?.role === UserRole.SUPERVISOR) && claim.assignedTo?._id === user?._id && claim.status !== ClaimStatus.RESOLVED && (
+                             <button
+                                onClick={() => handleLeaveClaim(claim._id)}
+                                style={{
+                                    backgroundColor: '#EF4444', // Red-ish
+                                    color: 'white',
+                                    padding: '0.5rem 1rem',
+                                    borderRadius: '0.375rem',
+                                    border: 'none',
+                                    cursor: 'pointer',
+                                    fontWeight: '600',
+                                    marginRight: '0.5rem'
+                                }}
+                            >
+                                Dejar
+                            </button>
+                        )}
                         {!isClient && (
                         <>
                         <button
@@ -380,7 +443,7 @@ const ClaimsList: React.FC<ClaimsListProps> = ({ onlyMine = false }) => {
                         >
                             Editar
                         </button>
-                        {user?.role !== UserRole.AGENT && (
+                        {user?.role === UserRole.ADMIN && (
                         <button
                             onClick={() => handleDelete(claim._id)}
                             style={{
