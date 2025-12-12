@@ -162,6 +162,23 @@ export class ClaimsService {
         filter.area = { $in: areaIds };
     }
 
+    if (query.areaIdOrNull) {
+        if (query.areaIdOrNull === 'null') {
+            filter.area = null;
+        } else {
+            const subAreas = await this.areasRepository.findSubAreas(query.areaIdOrNull);
+            const areaIds = [new Types.ObjectId(query.areaIdOrNull), ...subAreas.map(a => a._id)];
+            
+            if (!filter.$and) filter.$and = [];
+            filter.$and.push({
+                $or: [
+                    { area: { $in: areaIds } },
+                    { area: null }
+                ]
+            });
+        }
+    }
+
     if (query.search) {
         filter.$or = [
             { title: { $regex: query.search, $options: 'i' } },

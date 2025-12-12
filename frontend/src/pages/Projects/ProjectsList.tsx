@@ -87,6 +87,7 @@ const ProjectsList: React.FC = () => {
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
         <h1 style={{ fontSize: '1.875rem', fontWeight: 'bold', color: '#111827' }}>Proyectos</h1>
+        {user?.role !== UserRole.SUPERVISOR && (
         <button 
             style={{ 
                 backgroundColor: '#2563EB', 
@@ -101,6 +102,7 @@ const ProjectsList: React.FC = () => {
         >
             + Nuevo Proyecto
         </button>
+        )}
       </div>
 
       {error && <div style={{ color: 'red', marginBottom: '1rem' }}>{error}</div>}
@@ -187,7 +189,7 @@ const ProjectsList: React.FC = () => {
                 <th style={{ padding: '1rem', fontWeight: '600', color: '#4B5563' }}>Nombre</th>
                 <th style={{ padding: '1rem', fontWeight: '600', color: '#4B5563' }}>Tipo</th>
                 <th style={{ padding: '1rem', fontWeight: '600', color: '#4B5563' }}>Cliente</th>
-                {user?.role !== UserRole.AGENT && (
+                {user?.role !== UserRole.AGENT && user?.role !== UserRole.SUPERVISOR && (
                   <th style={{ padding: '1rem', fontWeight: '600', color: '#4B5563' }}>Acciones</th>
                 )}
                 </tr>
@@ -195,7 +197,7 @@ const ProjectsList: React.FC = () => {
             <tbody>
                 {currentItems.length === 0 ? (
                     <tr>
-                        <td colSpan={user?.role !== UserRole.AGENT ? 4 : 3} style={{ padding: '2rem', textAlign: 'center', color: '#6B7280' }}>
+                        <td colSpan={user?.role !== UserRole.AGENT && user?.role !== UserRole.SUPERVISOR ? 4 : 3} style={{ padding: '2rem', textAlign: 'center', color: '#6B7280' }}>
                             No hay proyectos registrados.
                         </td>
                     </tr>
@@ -214,7 +216,7 @@ const ProjectsList: React.FC = () => {
                         <td style={{ padding: '1rem', color: '#374151' }}>
                             {getClientName(project.client)}
                         </td>
-                        {user?.role !== UserRole.AGENT && (
+                        {user?.role !== UserRole.AGENT && user?.role !== UserRole.SUPERVISOR && (
                         <td style={{ padding: '1rem', whiteSpace: 'nowrap' }}>
                             <button
                                 onClick={() => navigate(`/projects/edit/${project._id}`)}

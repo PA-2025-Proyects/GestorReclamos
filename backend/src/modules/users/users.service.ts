@@ -34,6 +34,10 @@ export class UsersService {
         filter.role = query.role;
     }
 
+    if (query.area) {
+        filter.area = query.area;
+    }
+
     return this.usersRepository.findAll(filter);
   }
 

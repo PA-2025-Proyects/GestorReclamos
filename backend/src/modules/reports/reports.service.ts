@@ -32,7 +32,7 @@ export class ReportsService {
         return this.claimsRepository.getClaimsByClientLastMonth(clientId);
     }
 
-    async getDashboardStats() {
+    async getDashboardStats(filter: any = {}) {
         const [
             monthlyStats, 
             statsByType, 
@@ -44,15 +44,15 @@ export class ReportsService {
             topClients,
             claimsCreatedVsResolved
         ] = await Promise.all([
-            this.claimsRepository.getClaimsByMonth(),
-            this.claimsRepository.getStatsByType(),
-            this.claimsRepository.getStatsByStatus(),
-            this.claimsRepository.getAverageResolutionTime(),
-            this.claimsRepository.getStatsByArea(),
-            this.claimsRepository.getStatsByAssignee(),
-            this.claimsRepository.getAverageResolutionTimeByPriority(),
-            this.claimsRepository.getTopClients(),
-            this.claimsRepository.getClaimsCreatedVsResolvedLast30Days()
+            this.claimsRepository.getClaimsByMonth(filter),
+            this.claimsRepository.getStatsByType(filter),
+            this.claimsRepository.getStatsByStatus(filter),
+            this.claimsRepository.getAverageResolutionTime(filter),
+            this.claimsRepository.getStatsByArea(filter),
+            this.claimsRepository.getStatsByAssignee(filter),
+            this.claimsRepository.getAverageResolutionTimeByPriority(filter),
+            this.claimsRepository.getTopClients(filter),
+            this.claimsRepository.getClaimsCreatedVsResolvedLast30Days(filter)
         ]);
 
         // Process claimsCreatedVsResolved to merge created and resolved by date

@@ -77,14 +77,25 @@ export class ClaimsController {
         if (areaId) {
             query.areaId = areaId.toString();
         } else {
-            // If agent has no area, what should happen? 
+            // If user has no area, what should happen? 
             // Maybe they see nothing, or maybe everything (bad).
             // Let's assume they should see nothing if they aren't assigned an area.
             // Or we throw an error? Or return empty list.
             // Returning empty list is safer.
             // But for now, let's just log a warning and maybe filter by a non-existent ID.
-             console.warn(`Agent ${req.user.email} has no area assigned.`);
+             console.warn(`User ${req.user.email} (Role: ${req.user.role}) has no area assigned.`);
              query.areaId = "000000000000000000000000"; // Dummy ID to return nothing
+        }
+    } else if (req.user.role === UserRole.SUPERVISOR) {
+        // Supervisors can see their area OR claims with no area
+        const areaId = req.user.area?._id || req.user.area;
+        if (areaId) {
+            query.areaIdOrNull = areaId.toString();
+        } else {
+             console.warn(`Supervisor ${req.user.email} has no area assigned.`);
+             // If no area assigned, maybe only show unassigned area claims?
+             // For safety, let's show only unassigned area claims
+             query.areaIdOrNull = "null";
         }
     }
 
@@ -109,6 +120,8 @@ export class ClaimsController {
   }
 
   @Patch(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.AGENT, UserRole.SUPERVISOR)
   update(@Param('id') id: string, @Body() updateClaimDto: UpdateClaimDto) {
     return this.claimsService.update(id, updateClaimDto);
   }

@@ -39,7 +39,7 @@ function AppRoutes() {
           path="/dashboard" 
           element={
             <ProtectedRoute>
-              {(user?.role === UserRole.CLIENT || user?.role === UserRole.AGENT) ? <Navigate to="/claims" replace /> : <Dashboard />}
+              {(user?.role === UserRole.CLIENT || user?.role === UserRole.AGENT || user?.role === UserRole.SUPERVISOR) ? <Navigate to="/claims" replace /> : <Dashboard />}
             </ProtectedRoute>
           } 
         />
@@ -156,7 +156,7 @@ function AppRoutes() {
           path="/projects/new" 
           element={
             <ProtectedRoute>
-              <CreateProject />
+              {user?.role === UserRole.SUPERVISOR ? <Navigate to="/projects" replace /> : <CreateProject />}
             </ProtectedRoute>
           } 
         />
@@ -165,7 +165,7 @@ function AppRoutes() {
           path="/projects/edit/:id" 
           element={
             <ProtectedRoute>
-              <EditProject />
+              {user?.role === UserRole.SUPERVISOR ? <Navigate to="/projects" replace /> : <EditProject />}
             </ProtectedRoute>
           } 
         />

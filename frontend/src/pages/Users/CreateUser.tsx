@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
 import { UserRole } from '../../types';
 import type { Area } from '../../types';
 
 const CreateUser: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -16,9 +18,17 @@ const CreateUser: React.FC = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
+  const isSupervisor = user?.role === UserRole.SUPERVISOR;
+
   useEffect(() => {
     fetchAreas();
-  }, []);
+    if (isSupervisor) {
+        setRole(UserRole.AGENT);
+        // Assuming user.area is available and has _id if populated, or is string
+        const areaId = (user?.area as any)?._id || user?.area;
+        if (areaId) setSelectedArea(areaId.toString());
+    }
+  }, [isSupervisor, user]);
 
   const fetchAreas = async () => {
     try {
@@ -152,12 +162,13 @@ const CreateUser: React.FC = () => {
           <select
             value={role}
             onChange={(e) => setRole(e.target.value as UserRole)}
+            disabled={isSupervisor}
             style={{
               width: '100%',
               padding: '0.5rem',
               border: '1px solid #D1D5DB',
               borderRadius: '0.375rem',
-              backgroundColor: 'white',
+              backgroundColor: isSupervisor ? '#F3F4F6' : 'white',
               color: '#111827'
             }}
           >
@@ -176,12 +187,13 @@ const CreateUser: React.FC = () => {
           <select
             value={selectedArea}
             onChange={(e) => setSelectedArea(e.target.value)}
+            disabled={isSupervisor}
             style={{
               width: '100%',
               padding: '0.5rem',
               border: '1px solid #D1D5DB',
               borderRadius: '0.375rem',
-              backgroundColor: 'white',
+              backgroundColor: isSupervisor ? '#F3F4F6' : 'white',
               color: '#111827'
             }}
           >

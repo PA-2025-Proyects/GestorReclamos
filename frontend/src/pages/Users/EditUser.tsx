@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import api from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
 import { UserRole } from '../../types';
 import type { Area } from '../../types';
 
 const EditUser: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { user: currentUser } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState(''); // Optional
@@ -17,6 +19,8 @@ const EditUser: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+
+  const isSupervisor = currentUser?.role === UserRole.SUPERVISOR;
 
   useEffect(() => {
     const loadData = async () => {
@@ -185,12 +189,13 @@ const EditUser: React.FC = () => {
           <select
             value={role}
             onChange={(e) => setRole(e.target.value as UserRole)}
+            disabled={isSupervisor}
             style={{
               width: '100%',
               padding: '0.5rem',
               border: '1px solid #D1D5DB',
               borderRadius: '0.375rem',
-              backgroundColor: 'white',
+              backgroundColor: isSupervisor ? '#F3F4F6' : 'white',
               color: '#111827'
             }}
           >
@@ -209,12 +214,13 @@ const EditUser: React.FC = () => {
           <select
             value={selectedArea}
             onChange={(e) => setSelectedArea(e.target.value)}
+            disabled={isSupervisor}
             style={{
               width: '100%',
               padding: '0.5rem',
               border: '1px solid #D1D5DB',
               borderRadius: '0.375rem',
-              backgroundColor: 'white',
+              backgroundColor: isSupervisor ? '#F3F4F6' : 'white',
               color: '#111827'
             }}
           >
