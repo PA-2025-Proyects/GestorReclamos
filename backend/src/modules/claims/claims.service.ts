@@ -5,6 +5,7 @@ import { ClaimsRepository } from './repositories/claims.repository';
 import { ClaimHistoryRepository } from './repositories/claim-history.repository';
 import { AreasRepository } from '../areas/repositories/areas.repository';
 import { UsersRepository } from '../users/repositories/users.repository';
+import { UserRole } from '../users/entities/user.entity';
 import { ClaimStatus, Claim } from './entities/claim.entity';
 import { HistoryAction } from './entities/claim-history.entity';
 import { ClientSession, Types } from 'mongoose';
@@ -52,8 +53,8 @@ export class ClaimsService {
     const user = await this.usersRepository.findById(userId);
 
     const comment = await this.commentsRepository.create({
-        claim: claim,
-        user: user,
+        claim: claim._id,
+        user: user._id,
         message: createCommentDto.message,
         attachments: createCommentDto.attachments || []
     });
@@ -256,10 +257,22 @@ export class ClaimsService {
              historyAction = HistoryAction.AREA_CHANGED;
              description = `Area changed from ${previousArea?.['name'] || 'None'} to ${area.name}`;
              
-             // Send notification
-             // We need to fetch the responsible user for the area. For now we assume there's a mechanism or we pass null if not available immediately.
-             // Ideally Area entity has a responsibleUserId field.
-             this.notificationsService.notifyAreaChange(id, previousArea?.['name'] || 'None', area.name, 'area_responsible@example.com'); // Placeholder email
+             // Find Supervisors of the new Area
+             const supervisors = await this.usersRepository.findAll({
+                 role: UserRole.SUPERVISOR,
+                 area: area._id
+             });
+
+             // Notify each supervisor
+             for (const supervisor of supervisors) {
+                 await this.notificationsService.notifyAreaChange(
+                     id,
+                     previousArea?.['name'] || 'Sin Area',
+                     area.name,
+                     supervisor.email,
+                     supervisor._id.toString()
+                 );
+             }
         }
 
         // Handle Assignment Change

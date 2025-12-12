@@ -43,21 +43,19 @@ export class NotificationsService {
 
   async sendEmail(to: string, subject: string, content: string) {
     // Simulation of email sending
-    this.logger.log(`📧 SENDING EMAIL TO: ${to}`);
-    this.logger.log(`📝 SUBJECT: ${subject}`);
-    this.logger.log(`📄 CONTENT: ${content}`);
+    this.logger.log(`SENDING EMAIL TO: ${to}`);
+    this.logger.log(`SUBJECT: ${subject}`);
+    this.logger.log(`CONTENT: ${content}`);
     // Here we would integrate with SendGrid, Nodemailer, etc.
   }
 
   async notifyAreaChange(claimId: string, oldArea: string, newArea: string, responsibleEmail?: string, responsibleId?: string) {
-      const subject = `Claim ${claimId} moved to ${newArea}`;
-      const message = `The claim ${claimId} has been transferred from ${oldArea} to ${newArea}.`;
+      const subject = `Reclamo transferido a tu area: ${newArea}`;
+      const message = `El reclamo #${claimId} ha sido transferido del area ${oldArea} al area ${newArea}.`;
       
       // Notify via Email
       if (responsibleEmail) {
           await this.sendEmail(responsibleEmail, subject, message);
-      } else {
-          this.logger.warn(`No responsible email found for area ${newArea}`);
       }
 
       // Notify via App (if we have a responsible user ID)
@@ -65,7 +63,7 @@ export class NotificationsService {
           await this.create({
               userId: responsibleId,
               title: 'Reclamo Transferido',
-              message: `El reclamo se ha transferido al área ${newArea}`,
+              message: `Un reclamo ha sido transferido a tu area (${newArea}) desde ${oldArea}.`,
               type: 'INFO',
               relatedEntityId: claimId
           });
@@ -73,8 +71,8 @@ export class NotificationsService {
   }
 
   async notifyAssigneeChange(claimId: string, newAssigneeName: string, newAssigneeEmail: string, newAssigneeId: string) {
-      const subject = `You have been assigned to Claim ${claimId}`;
-      const message = `Hello ${newAssigneeName}, you are now responsible for claim ${claimId}.`;
+      const subject = `Se te ha asignado el reclamo ${claimId}`;
+      const message = `Hola ${newAssigneeName}, ahora eres responsable del reclamo ${claimId}.`;
       
       await this.sendEmail(newAssigneeEmail, subject, message);
 

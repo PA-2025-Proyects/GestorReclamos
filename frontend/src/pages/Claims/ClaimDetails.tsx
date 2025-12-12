@@ -34,6 +34,22 @@ const ClaimDetails: React.FC = () => {
   const [submittingComment, setSubmittingComment] = useState(false);
   const [commentAttachments, setCommentAttachments] = useState<string[]>([]);
   
+  // Pagination State for Comments
+  const [currentCommentPage, setCurrentCommentPage] = useState(1);
+  const commentsPerPage = 5;
+
+  // Calculate pagination
+  const indexOfLastComment = currentCommentPage * commentsPerPage;
+  const indexOfFirstComment = indexOfLastComment - commentsPerPage;
+  const currentComments = comments.slice(indexOfFirstComment, indexOfLastComment);
+  const totalCommentPages = Math.ceil(comments.length / commentsPerPage);
+
+  const handleCommentPageChange = (newPage: number) => {
+    if (newPage >= 1 && newPage <= totalCommentPages) {
+        setCurrentCommentPage(newPage);
+    }
+  };
+  
   // Feedback State
   const [rating, setRating] = useState(5);
   const [feedbackText, setFeedbackText] = useState('');
@@ -127,7 +143,7 @@ const ClaimDetails: React.FC = () => {
       });
       
       if (claim) {
-          setClaim({ ...claim, feedback: feedbackText, rating: Number(rating) });
+          setClaim({ ...claim, feedback: feedbackText, feedbackRating: Number(rating) });
       }
       alert('Feedback enviado correctamente');
     } catch (err) {
@@ -333,7 +349,7 @@ const ClaimDetails: React.FC = () => {
                 <p style={{ color: '#6B7280', fontStyle: 'italic' }}>No hay comentarios aún.</p>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                  {comments.map((comment) => (
+                  {currentComments.map((comment) => (
                     <div key={comment._id} style={{ backgroundColor: '#F9FAFB', padding: '1rem', borderRadius: '0.5rem' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
                         <span style={{ fontWeight: '600', color: '#374151' }}>{comment.user?.name || 'Usuario'}</span>
@@ -354,6 +370,43 @@ const ClaimDetails: React.FC = () => {
                       )}
                     </div>
                   ))}
+
+                  {/* Comment Pagination Controls */}
+                  {totalCommentPages > 1 && (
+                      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '1rem', marginTop: '1rem' }}>
+                          <button
+                              onClick={() => handleCommentPageChange(currentCommentPage - 1)}
+                              disabled={currentCommentPage === 1}
+                              style={{
+                                  padding: '0.25rem 0.75rem',
+                                  border: '1px solid #D1D5DB',
+                                  borderRadius: '0.375rem',
+                                  backgroundColor: currentCommentPage === 1 ? '#F3F4F6' : 'white',
+                                  color: currentCommentPage === 1 ? '#9CA3AF' : '#374151',
+                                  cursor: currentCommentPage === 1 ? 'not-allowed' : 'pointer'
+                              }}
+                          >
+                              Anterior
+                          </button>
+                          <span style={{ fontSize: '0.875rem', color: '#6B7280' }}>
+                              Página {currentCommentPage} de {totalCommentPages}
+                          </span>
+                          <button
+                              onClick={() => handleCommentPageChange(currentCommentPage + 1)}
+                              disabled={currentCommentPage === totalCommentPages}
+                              style={{
+                                  padding: '0.25rem 0.75rem',
+                                  border: '1px solid #D1D5DB',
+                                  borderRadius: '0.375rem',
+                                  backgroundColor: currentCommentPage === totalCommentPages ? '#F3F4F6' : 'white',
+                                  color: currentCommentPage === totalCommentPages ? '#9CA3AF' : '#374151',
+                                  cursor: currentCommentPage === totalCommentPages ? 'not-allowed' : 'pointer'
+                              }}
+                          >
+                              Siguiente
+                          </button>
+                      </div>
+                  )}
                 </div>
               )}
             </div>

@@ -35,8 +35,8 @@ const Sidebar: React.FC<SidebarProps> = ({ onLogout, user, isCollapsed }) => {
   // Everyone sees Projects
   menuItems.push({ path: '/projects', label: 'Proyectos', icon: '🚀' });
 
-  // Only Admin sees Areas
-  if (user?.role === UserRole.ADMIN) {
+  // Admin and Supervisor see Areas
+  if (user?.role === UserRole.ADMIN || user?.role === UserRole.SUPERVISOR) {
       menuItems.push(
           { path: '/areas', label: 'Áreas', icon: '🗺️' }
       );

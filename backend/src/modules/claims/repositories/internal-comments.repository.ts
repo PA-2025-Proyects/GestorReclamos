@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
-import { Connection, Model } from 'mongoose';
+import { Connection, Model, Types } from 'mongoose';
 import { BaseRepository } from '../../../common/repositories/base.repository';
 import { InternalComment } from '../entities/internal-comment.entity';
 
@@ -14,10 +14,14 @@ export class InternalCommentsRepository extends BaseRepository<InternalComment> 
   }
 
   async findByClaimId(claimId: string): Promise<InternalComment[]> {
-    return this.commentModel
-      .find({ claim: claimId, deletedAt: null })
-      .populate('user', 'name email role')
-      .sort({ createdAt: 1 }) // Chronological order
-      .exec();
+    try {
+        return await this.commentModel
+          .find({ claim: new Types.ObjectId(claimId), deletedAt: null })
+          .populate('user', 'name email role')
+          .sort({ createdAt: 1 }) // Chronological order
+          .exec();
+    } catch (error) {
+        return [];
+    }
   }
 }
