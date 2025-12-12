@@ -324,7 +324,17 @@ const EditClaim: React.FC = () => {
                     <select
                         value={assignedTo}
                         onChange={(e) => setAssignedTo(e.target.value)}
-                        style={{ width: '100%', padding: '0.75rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', outline: 'none', backgroundColor: 'white', color: '#111827' }}
+                        disabled={user?.role === UserRole.AGENT}
+                        style={{ 
+                            width: '100%', 
+                            padding: '0.75rem', 
+                            borderRadius: '0.375rem', 
+                            border: '1px solid #D1D5DB', 
+                            outline: 'none', 
+                            backgroundColor: user?.role === UserRole.AGENT ? '#F3F4F6' : 'white', 
+                            color: user?.role === UserRole.AGENT ? '#6B7280' : '#111827',
+                            cursor: user?.role === UserRole.AGENT ? 'not-allowed' : 'default'
+                        }}
                     >
                         <option value="">Sin asignar</option>
                         {users.map(user => (

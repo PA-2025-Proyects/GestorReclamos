@@ -31,7 +31,7 @@ export class ClaimsRepository extends BaseRepository<Claim> {
     return entity;
   }
 
-  async findAll(filter: any = {}): Promise<Claim[]> {
+  async findAll(filter: any = {}, sort: any = { createdAt: 1 }): Promise<Claim[]> {
     return this.claimModel.find({ ...filter, deletedAt: null })
         .populate('client')
         .populate('project')
@@ -41,6 +41,7 @@ export class ClaimsRepository extends BaseRepository<Claim> {
         })
         .populate('assignedTo')
         .populate('resolvedBy')
+        .sort(sort)
         .exec();
   }
 

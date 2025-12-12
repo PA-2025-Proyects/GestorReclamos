@@ -190,7 +190,14 @@ export class ClaimsService {
         ];
     }
     
-    const claims = await this.claimsRepository.findAll(filter);
+    const sort: any = {};
+    if (query.sort === 'desc') {
+        sort.createdAt = -1;
+    } else {
+        sort.createdAt = 1;
+    }
+
+    const claims = await this.claimsRepository.findAll(filter, sort);
 
     if (query.maskInternalAreas) {
         return claims.map(claim => this.maskInternalArea(claim));
