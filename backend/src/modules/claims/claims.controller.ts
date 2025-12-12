@@ -20,6 +20,7 @@ export class ClaimsController {
 
   @Post(':id/feedback')
   @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.CLIENT)
   async addFeedback(@Param('id') id: string, @Body() addFeedbackDto: AddFeedbackDto, @Request() req) {
       if (req.user.role === UserRole.CLIENT) {
           const claim = await this.claimsService.findOne(id);
@@ -31,7 +32,7 @@ export class ClaimsController {
           const claimClientId = (claim.client as any)._id ? (claim.client as any)._id.toString() : claim.client.toString();
           
           if (!clientId || claimClientId !== clientId) {
-              throw new ForbiddenException('You can only leave feedback on your own claims');
+              throw new ForbiddenException('Solo puedes dejar feedback en tus propios reclamos');
           }
       }
       return this.claimsService.addFeedback(id, req.user.userId, addFeedbackDto);

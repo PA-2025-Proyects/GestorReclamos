@@ -5,32 +5,30 @@ import { User } from '../../users/entities/user.entity';
 import { Types } from 'mongoose';
 
 export enum ClaimType {
-  TECHNICAL_SUPPORT = 'Technical Support',
-  BILLING = 'Billing',
-  SALES = 'Sales',
-  OTHER = 'Other',
+  TECHNICAL_SUPPORT = 'Soporte Técnico',
+  BILLING = 'Facturación',
+  SALES = 'Ventas',
+  OTHER = 'Otro',
 }
 
 export enum ClaimPriority {
-  LOW = 'Low',
-  MEDIUM = 'Medium',
-  HIGH = 'High',
-  CRITICAL = 'Critical',
+  LOW = 'Baja',
+  MEDIUM = 'Media',
+  HIGH = 'Alta',
+  CRITICAL = 'Crítica',
 }
 
 export enum ClaimCriticality {
-  LOW = 'Low',
-  MEDIUM = 'Medium',
-  HIGH = 'High',
-  SEVERE = 'Severe',
+  LOW = 'Baja',
+  MEDIUM = 'Media',
+  HIGH = 'Alta',
+  SEVERE = 'Severa',
 }
 
 export enum ClaimStatus {
-  OPEN = 'Open',
-  IN_PROGRESS = 'In Progress',
-  PENDING = 'Pending',
-  RESOLVED = 'Resolved',
-  CLOSED = 'Closed',
+  PENDING = 'Pendiente',
+  IN_PROCESS = 'En Proceso',
+  RESOLVED = 'Resuelto',
 }
 
 @Schema()
@@ -50,7 +48,7 @@ export class Claim extends BaseEntity {
   @Prop({ required: true, enum: ClaimCriticality })
   criticality: ClaimCriticality;
 
-  @Prop({ required: true, enum: ClaimStatus, default: ClaimStatus.OPEN })
+  @Prop({ required: true, enum: ClaimStatus, default: ClaimStatus.PENDING })
   status: ClaimStatus;
 
   @Prop({ type: Types.ObjectId, ref: User.name, required: true })

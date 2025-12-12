@@ -14,7 +14,6 @@ export enum HistoryAction {
   COMMENT_ADDED = 'Comment Added',
   FEEDBACK_ADDED = 'Feedback Added',
   RESOLVED = 'Resolved',
-  CLOSED = 'Closed',
 }
 
 @Schema()

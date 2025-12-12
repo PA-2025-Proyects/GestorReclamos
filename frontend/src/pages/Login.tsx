@@ -99,7 +99,7 @@ const Login: React.FC = () => {
                   outline: 'none',
                   boxSizing: 'border-box',
                   backgroundColor: 'white',
-                  color: '#1F2937'
+                  color: 'black'
               }}
               placeholder="ejemplo@nexus.com"
             />
@@ -123,7 +123,7 @@ const Login: React.FC = () => {
                   outline: 'none',
                   boxSizing: 'border-box',
                   backgroundColor: 'white',
-                  color: '#1F2937'
+                  color: 'black'
               }}
               placeholder="••••••••"
             />
@@ -149,6 +149,18 @@ const Login: React.FC = () => {
             {loading ? 'Cargando...' : 'Ingresar'}
           </button>
         </form>
+        
+        <div style={{ marginTop: '1.5rem', textAlign: 'center' }}>
+            <p style={{ color: '#6B7280', fontSize: '0.875rem' }}>
+                ¿No tienes una cuenta?{' '}
+                <span 
+                    onClick={() => navigate('/register')}
+                    style={{ color: '#2563EB', cursor: 'pointer', fontWeight: '500' }}
+                >
+                    Regístrate aquí
+                </span>
+            </p>
+        </div>
       </div>
     </div>
   );

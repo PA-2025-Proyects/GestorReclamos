@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Request, ForbiddenException, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Request, ForbiddenException, Query, Inject, forwardRef } from '@nestjs/common';
 import { ProjectsService } from './projects.service';
 import { CreateProjectDto } from './dto/create-project.dto';
 import { UpdateProjectDto } from './dto/update-project.dto';
@@ -6,12 +6,16 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { UserRole } from '../users/entities/user.entity';
+import { ClaimsService } from '../claims/claims.service';
+import { ClaimStatus } from '../claims/entities/claim.entity';
 
 @Controller('projects')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class ProjectsController {
   constructor(
-    private readonly projectsService: ProjectsService
+    private readonly projectsService: ProjectsService,
+    @Inject(forwardRef(() => ClaimsService))
+    private readonly claimsService: ClaimsService
   ) {}
 
   @Post()
@@ -51,7 +55,7 @@ export class ProjectsController {
         const clientId = (project.client as any)._id ? (project.client as any)._id.toString() : project.client.toString();
         
         if (clientId !== req.user.userId) {
-            throw new ForbiddenException('You can only edit your own projects');
+            throw new ForbiddenException('Solo puedes editar tus propios proyectos');
         }
         // Prevent changing the client owner
         delete updateProjectDto.clientId;
@@ -60,8 +64,27 @@ export class ProjectsController {
   }
 
   @Delete(':id')
-  @Roles(UserRole.ADMIN)
-  remove(@Param('id') id: string) {
+  @Roles(UserRole.ADMIN, UserRole.CLIENT)
+  async remove(@Param('id') id: string, @Request() req) {
+    if (req.user.role === UserRole.CLIENT) {
+        // Ensure the project belongs to the client
+        const project = await this.projectsService.findOne(id);
+        const clientId = (project.client as any)._id ? (project.client as any)._id.toString() : project.client.toString();
+        
+        if (clientId !== req.user.userId) {
+            throw new ForbiddenException('Solo puedes eliminar tus propios proyectos');
+        }
+
+        // Check for unresolved claims
+        const unresolvedClaims = await this.claimsService.findAll({
+            projectId: id,
+            status: { $ne: ClaimStatus.RESOLVED }
+        });
+        
+        if (unresolvedClaims.length > 0) {
+            throw new ForbiddenException('No se puede eliminar el proyecto con reclamos pendientes');
+        }
+    }
     return this.projectsService.remove(id);
   }
 }

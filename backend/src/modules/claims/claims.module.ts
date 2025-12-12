@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ClaimsService } from './claims.service';
 import { ClaimsController } from './claims.controller';
@@ -23,7 +23,7 @@ import { ClaimsMapper } from './claims.mapper';
     ]),
     AreasModule,
     UsersModule,
-    ProjectsModule,
+    forwardRef(() => ProjectsModule),
   ],
   controllers: [ClaimsController],
   providers: [

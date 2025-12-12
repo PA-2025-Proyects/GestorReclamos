@@ -17,7 +17,7 @@ export class UsersService {
   }
 
   async findByEmail(email: string) {
-    return this.usersRepository.findOne({ email });
+    return this.usersRepository.findOneOptional({ email });
   }
 
   async findAll(query: any = {}) {

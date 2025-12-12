@@ -20,7 +20,7 @@ const EditClaim: React.FC = () => {
   const [type, setType] = useState<ClaimType>(ClaimType.TECHNICAL_SUPPORT);
   const [priority, setPriority] = useState<ClaimPriority>(ClaimPriority.MEDIUM);
   const [criticality, setCriticality] = useState<ClaimCriticality>(ClaimCriticality.MEDIUM);
-  const [status, setStatus] = useState<ClaimStatus>(ClaimStatus.OPEN);
+  const [status, setStatus] = useState<ClaimStatus>(ClaimStatus.PENDING);
   const [selectedClientId, setSelectedClientId] = useState('');
   const [selectedProjectId, setSelectedProjectId] = useState('');
   const [assignedTo, setAssignedTo] = useState('');

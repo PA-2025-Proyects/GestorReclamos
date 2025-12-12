@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Inject, forwardRef } from '@nestjs/common';
 import { CreateClaimDto } from './dto/create-claim.dto';
 import { UpdateClaimDto } from './dto/update-claim.dto';
 import { ClaimsRepository } from './repositories/claims.repository';
@@ -23,6 +23,7 @@ export class ClaimsService {
     private readonly claimsRepository: ClaimsRepository,
     private readonly historyRepository: ClaimHistoryRepository,
     private readonly commentsRepository: InternalCommentsRepository,
+    @Inject(forwardRef(() => ProjectsRepository))
     private readonly projectsRepository: ProjectsRepository,
     private readonly areasRepository: AreasRepository,
     private readonly usersRepository: UsersRepository,
@@ -59,13 +60,15 @@ export class ClaimsService {
         attachments: createCommentDto.attachments || []
     });
 
-    // Optionally record in history that a comment was added
+    // Comment history recording removed as per request
+    /*
     await this.historyRepository.create({
         claim: claim,
         action: HistoryAction.COMMENT_ADDED,
         description: 'Internal comment added',
         performedBy: user as any
     });
+    */
 
     return comment;
   }
@@ -105,7 +108,7 @@ export class ClaimsService {
           client: client._id,
           project: project._id,
           area: area._id,
-          status: ClaimStatus.OPEN
+          status: ClaimStatus.PENDING
       }, session);
 
       // Create history entry
@@ -114,7 +117,7 @@ export class ClaimsService {
           action: HistoryAction.CREATED,
           description: 'Claim created',
           newArea: area as any,
-          newStatus: ClaimStatus.OPEN,
+          newStatus: ClaimStatus.PENDING,
       }, session);
 
       await session.commitTransaction();
@@ -282,6 +285,14 @@ export class ClaimsService {
             newAssignee = user as any;
             if (!historyAction) historyAction = HistoryAction.ASSIGNED; // Prefer specific actions
             description = `Assigned to ${user.name}`;
+            
+            // Auto-transition to IN_PROCESS if currently PENDING
+            if (currentClaim.status === ClaimStatus.PENDING) {
+                updateData.status = ClaimStatus.IN_PROCESS;
+                newStatus = ClaimStatus.IN_PROCESS;
+                historyAction = HistoryAction.STATUS_CHANGED; // Override to show status change + assignment context
+                description = `Assigned to ${user.name} and status changed to ${ClaimStatus.IN_PROCESS}`;
+            }
              
              // Send notification
              this.notificationsService.notifyAssigneeChange(id, user.name, user.email, user._id.toString());
@@ -294,8 +305,8 @@ export class ClaimsService {
             historyAction = HistoryAction.STATUS_CHANGED;
             description = `Status changed to ${updateClaimDto.status}`;
             
-            if (updateClaimDto.status === ClaimStatus.RESOLVED || updateClaimDto.status === ClaimStatus.CLOSED) {
-                historyAction = updateClaimDto.status === ClaimStatus.RESOLVED ? HistoryAction.RESOLVED : HistoryAction.CLOSED;
+            if (updateClaimDto.status === ClaimStatus.RESOLVED) {
+                historyAction = HistoryAction.RESOLVED;
                 updateData.resolvedAt = new Date();
                 if (updateClaimDto.userId) {
                      const user = await this.usersRepository.findById(updateClaimDto.userId);

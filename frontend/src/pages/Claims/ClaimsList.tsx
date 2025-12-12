@@ -48,7 +48,36 @@ const ClaimsList: React.FC<ClaimsListProps> = ({ onlyMine = false }) => {
     try {
       setLoading(true);
       const params: any = {};
-      if (filterStatus) params.status = filterStatus;
+      
+      if (filterStatus) {
+        params.status = filterStatus;
+      } else {
+        // If no status filter is selected, exclude RESOLVED claims by default
+        // We need to send a list of statuses to include, or a 'not' filter if backend supports it.
+        // Assuming backend supports multiple statuses via comma separation or array, or we filter client side.
+        // Let's check backend implementation. Backend controller takes query.status.
+        // If backend doesn't support complex filters easily, client-side filtering is safer for now,
+        // BUT pagination would be broken.
+        // Let's try to send the "active" statuses explicitly.
+        // ClaimStatus enum: PENDING, IN_PROCESS, RESOLVED
+        // So we send PENDING and IN_PROCESS.
+        // Backend `findAll` does: `if (query.status) filter.status = query.status;`
+        // It likely expects a single string.
+        // We might need to modify backend to accept multiple statuses OR handle it here.
+        // Let's modify this to filter client-side for now if the list is small, OR
+        // better: modify the request to not send status params but filter the result?
+        // No, let's look at the backend code again.
+        // Backend: `filter.status = query.status`. Mongoose handles strict equality usually.
+        // If we want to support "not resolved", we need backend support.
+        
+        // HOWEVER, as a quick fix without touching backend deeply right now (unless I can):
+        // I will implement client-side filtering for the default view since pagination is client-side anyway (slice).
+        // Wait, `claims` state holds ALL claims returned by API?
+        // Yes: `const response = await api.get('/claims', { params }); setClaims(response.data);`
+        // And pagination is `claims.slice(...)`.
+        // So client-side filtering is PERFECTLY FINE here.
+      }
+
       if (filterPriority) params.priority = filterPriority;
       if (filterArea) params.areaId = filterArea;
       if (searchTerm) params.search = searchTerm;
@@ -56,15 +85,19 @@ const ClaimsList: React.FC<ClaimsListProps> = ({ onlyMine = false }) => {
           if (user?._id) {
             params.assignedTo = user._id;
           } else {
-             // User not ready yet, but we shouldn't be here due to useEffect check
-             // However, just in case, we can return or handle it.
              console.warn("User ID missing for onlyMine filter");
           }
       }
 
-      // console.log('Fetching claims with params:', params); // DEBUG
       const response = await api.get('/claims', { params });
-      setClaims(response.data);
+      let data = response.data;
+
+      // Apply default status filter if no specific status is selected
+      if (!filterStatus) {
+          data = data.filter((c: Claim) => c.status !== ClaimStatus.RESOLVED);
+      }
+
+      setClaims(data);
       setCurrentPage(1);
     } catch (err) {
       console.error(err);
@@ -110,10 +143,9 @@ const ClaimsList: React.FC<ClaimsListProps> = ({ onlyMine = false }) => {
 
   const getStatusColor = (status: ClaimStatus) => {
     switch (status) {
-      case ClaimStatus.OPEN: return '#3B82F6'; // Blue
-      case ClaimStatus.IN_PROGRESS: return '#F59E0B'; // Yellow
+      case ClaimStatus.PENDING: return '#3B82F6'; // Blue
+      case ClaimStatus.IN_PROCESS: return '#F59E0B'; // Yellow
       case ClaimStatus.RESOLVED: return '#10B981'; // Green
-      case ClaimStatus.CLOSED: return '#6B7280'; // Gray
       default: return '#6B7280';
     }
   };

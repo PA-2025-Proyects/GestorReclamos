@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 import { UserRole } from '../../types';
 import type { User } from '../../types';
 
 const UsersList: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -22,8 +24,13 @@ const UsersList: React.FC = () => {
   const totalPages = Math.ceil(safeUsers.length / itemsPerPage);
 
   useEffect(() => {
-    fetchUsers();
-  }, []);
+    if (user?.role === UserRole.SUPERVISOR) {
+      setRoleFilter(UserRole.AGENT);
+      fetchUsers('', UserRole.AGENT);
+    } else {
+      fetchUsers();
+    }
+  }, [user]);
 
   const fetchUsers = async (search: string = '', role: string = '') => {
     try {
@@ -50,8 +57,13 @@ const UsersList: React.FC = () => {
 
   const handleClear = () => {
       setSearchTerm('');
-      setRoleFilter('');
-      fetchUsers('', '');
+      if (user?.role === UserRole.SUPERVISOR) {
+          setRoleFilter(UserRole.AGENT);
+          fetchUsers('', UserRole.AGENT);
+      } else {
+          setRoleFilter('');
+          fetchUsers('', '');
+      }
   };
 
   const handleDelete = async (id: string) => {
@@ -142,7 +154,7 @@ const UsersList: React.FC = () => {
                         color: 'black' 
                     }}
                 >
-                    <option value="">Todos los roles</option>
+                    <option value="" disabled={user?.role === UserRole.SUPERVISOR}>Todos los roles</option>
                     <option value={UserRole.ADMIN}>Admin</option>
                     <option value={UserRole.SUPERVISOR}>Supervisor</option>
                     <option value={UserRole.AGENT}>Agente</option>

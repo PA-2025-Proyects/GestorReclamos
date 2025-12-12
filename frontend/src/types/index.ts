@@ -1,31 +1,29 @@
 // Enums y Tipos unificados para evitar problemas de resolución en Vite
 export enum ClaimType {
-  TECHNICAL_SUPPORT = 'Technical Support',
-  BILLING = 'Billing',
-  SALES = 'Sales',
-  OTHER = 'Other',
+  TECHNICAL_SUPPORT = 'Soporte Técnico',
+  BILLING = 'Facturación',
+  SALES = 'Ventas',
+  OTHER = 'Otro',
 }
 
 export enum ClaimPriority {
-  LOW = 'Low',
-  MEDIUM = 'Medium',
-  HIGH = 'High',
-  CRITICAL = 'Critical',
+  LOW = 'Baja',
+  MEDIUM = 'Media',
+  HIGH = 'Alta',
+  CRITICAL = 'Crítica',
 }
 
 export enum ClaimCriticality {
-  LOW = 'Low',
-  MEDIUM = 'Medium',
-  HIGH = 'High',
-  SEVERE = 'Severe',
+  LOW = 'Baja',
+  MEDIUM = 'Media',
+  HIGH = 'Alta',
+  SEVERE = 'Severa',
 }
 
 export enum ClaimStatus {
-  OPEN = 'Open',
-  IN_PROGRESS = 'In Progress',
-  PENDING = 'Pending',
-  RESOLVED = 'Resolved',
-  CLOSED = 'Closed',
+  PENDING = 'Pendiente',
+  IN_PROCESS = 'En Proceso',
+  RESOLVED = 'Resuelto',
 }
 
 export enum UserRole {
