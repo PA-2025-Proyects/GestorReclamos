@@ -1,4 +1,4 @@
-// Enums y Tipos unificados para evitar problemas de resolución en Vite
+// Enumeraciones y tipos compartidos para toda la aplicación
 export enum ClaimType {
   TECHNICAL_SUPPORT = 'Soporte Técnico',
   BILLING = 'Facturación',
@@ -114,14 +114,14 @@ export interface DashboardStats {
 }
 
 export enum HistoryAction {
-  CREATED = 'Created',
-  STATUS_CHANGED = 'Status Changed',
-  ASSIGNED = 'Assigned',
-  REASSIGNED = 'Reassigned',
-  AREA_CHANGED = 'Area Changed',
-  COMMENT_ADDED = 'Comment Added',
-  RESOLVED = 'Resolved',
-  CLOSED = 'Closed',
+  CREATED = 'Creado',
+  STATUS_CHANGED = 'Estado Cambiado',
+  ASSIGNED = 'Asignado',
+  REASSIGNED = 'Reasignado',
+  AREA_CHANGED = 'Área Cambiada',
+  COMMENT_ADDED = 'Comentario Agregado',
+  RESOLVED = 'Resuelto',
+  CLOSED = 'Cerrado',
 }
 
 export interface ClaimHistory {

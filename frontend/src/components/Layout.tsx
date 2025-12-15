@@ -19,14 +19,14 @@ const Layout: React.FC = () => {
       
       <main style={{ 
           flex: 1, 
-          marginLeft: isSidebarCollapsed ? '0' : '260px', // Width of sidebar
+          marginLeft: isSidebarCollapsed ? '0' : '260px', // Ancho de la barra lateral
           display: 'flex',
           flexDirection: 'column',
           transition: 'margin-left 0.3s ease',
           height: '100vh',
           overflow: 'hidden'
       }}>
-        {/* Top Header for Notifications */}
+        {/* Encabezado superior para notificaciones */}
         <header style={{ 
             backgroundColor: 'white', 
             borderBottom: '1px solid #E5E7EB', 

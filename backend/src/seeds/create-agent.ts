@@ -13,25 +13,25 @@ async function bootstrap() {
   const email = 'agent@company.com';
   const password = 'agent123password';
 
-  console.log('Creating Agent User...');
+  console.log('Creando usuario agente...');
 
   try {
-      // 1. Try to find or create a Technical Support area
+      // 1. Intentar encontrar o crear un área de Soporte Técnico
       let techArea;
       const areas = await areasService.findAll();
       techArea = areas.find(a => a.name === 'Soporte Técnico' || a.name === 'Technical Support');
 
       if (!techArea) {
-          console.log('Creating default "Soporte Técnico" area...');
+          console.log('Creando área predeterminada "Soporte Técnico"...');
           techArea = await areasService.create({
               name: 'Soporte Técnico',
               code: 'SUP-TEC',
               description: 'Área de soporte técnico general',
-              isInternal: false // Public so clients can see it
+              isInternal: false // Pública para que los clientes puedan verla
           } as any);
       }
 
-      // 2. Create Agent
+      // 2. Crear Agente
       let existingUser;
       try {
         existingUser = await usersService.findByEmail(email);
@@ -48,25 +48,25 @@ async function bootstrap() {
           phone: '123456789',
           area: techArea._id.toString()
         } as any);
-        console.log('Agent user created successfully.');
-        console.log(`Assigned to area: ${techArea.name}`);
+        console.log('Usuario agente creado exitosamente.');
+        console.log(`Asignado al área: ${techArea.name}`);
       } else {
-        console.log('Agent user already exists.');
-        // Update area if missing
+        console.log('El usuario agente ya existe.');
+        // Actualizar el área si falta
         if (!existingUser.area) {
              await usersService.update(existingUser._id.toString(), { area: techArea._id.toString() } as any);
-             console.log('User updated with area.');
+             console.log('Usuario actualizado con el área.');
         }
       }
 
       console.log('------------------------------------------------');
-      console.log('CREDENTIALS:');
-      console.log(`Email: ${email}`);
-      console.log(`Password: ${password}`);
+      console.log('CREDENCIALES:');
+      console.log(`Correo: ${email}`);
+      console.log(`Contraseña: ${password}`);
       console.log('------------------------------------------------');
 
   } catch (error) {
-      console.error('Error creating agent:', error);
+      console.error('Error al crear el agente:', error);
   }
 
   await app.close();

@@ -1,13 +1,13 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: 'http://localhost:3000', // URL del backend
+  baseURL: 'http://localhost:3000', // URL de la API del backend
   headers: {
     'Content-Type': 'application/json',
   },
 });
 
-// Interceptor para agregar el token JWT si existe (lo implementaremos luego)
+// Interceptor para agregar automáticamente el token JWT en las solicitudes
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('token');

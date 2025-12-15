@@ -4,20 +4,26 @@ import { Types } from 'mongoose';
 
 @Schema()
 export class Area extends BaseEntity {
+  // Nombre del área
   @Prop({ required: true, unique: true })
   name: string;
 
+  // Código único del área
   @Prop({ required: true, unique: true })
   code: string;
 
+  // Descripción del área
   @Prop()
   description: string;
 
+  // Indica si es un área interna (no visible para clientes)
   @Prop({ default: false })
-  isInternal: boolean; // True if it's a sub-area not visible to clients
+  isInternal: boolean;
 
+  // Área padre (si es un sub-área)
   @Prop({ type: Types.ObjectId, ref: 'Area', default: null })
-  parentArea: Area; // Reference to parent area if this is a sub-area
+  parentArea: Area;
 }
 
+// Esquema de Mongoose
 export const AreaSchema = SchemaFactory.createForClass(Area);

@@ -1,9 +1,11 @@
+// Importaciones
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Notification, NotificationDocument } from './entities/notification.entity';
 import { CreateNotificationDto } from './dto/create-notification.dto';
 
+// Prepara push
 @Injectable()
 export class NotificationsService {
   private readonly logger = new Logger(NotificationsService.name);
@@ -12,15 +14,18 @@ export class NotificationsService {
     @InjectModel(Notification.name) private notificationModel: Model<NotificationDocument>,
   ) {}
 
+  // Obtiene no leídas
   async create(createNotificationDto: CreateNotificationDto): Promise<Notification> {
     const notification = new this.notificationModel(createNotificationDto);
     return notification.save();
   }
 
+  // Obtiene por usuario
   async findAllByUser(userId: string): Promise<Notification[]> {
     return this.notificationModel.find({ userId }).sort({ createdAt: -1 }).exec();
   }
 
+  // Marca como leída
   async markAsRead(id: string, userId: string): Promise<Notification> {
     const notification = await this.notificationModel.findOneAndUpdate(
       { _id: id, userId },
@@ -29,11 +34,12 @@ export class NotificationsService {
     );
     
     if (!notification) {
-      throw new NotFoundException(`Notification #${id} not found`);
+      throw new NotFoundException(`Notificación #${id} no encontrada`);
     }
     return notification;
   }
 
+  // Marca todas como leídas
   async markAllAsRead(userId: string): Promise<void> {
     await this.notificationModel.updateMany(
       { userId, isRead: false },
@@ -41,24 +47,27 @@ export class NotificationsService {
     );
   }
 
+  // Envía email
   async sendEmail(to: string, subject: string, content: string) {
-    // Simulation of email sending
-    this.logger.log(`SENDING EMAIL TO: ${to}`);
-    this.logger.log(`SUBJECT: ${subject}`);
-    this.logger.log(`CONTENT: ${content}`);
-    // Here we would integrate with SendGrid, Nodemailer, etc.
+    // Simulación de envío de correo
+    this.logger.log(`ENVIANDO CORREO A: ${to}`);
+    this.logger.log(`ASUNTO: ${subject}`);
+    this.logger.log(`CONTENIDO: ${content}`);
+    // Aquí se integraría con SendGrid, Nodemailer, etc.
   }
 
+  // Notifica cambio de área
   async notifyAreaChange(claimId: string, oldArea: string, newArea: string, responsibleEmail?: string, responsibleId?: string) {
-      const subject = `Reclamo transferido a tu area: ${newArea}`;
-      const message = `El reclamo #${claimId} ha sido transferido del area ${oldArea} al area ${newArea}.`;
+      const subject = `Reclamo transferido a tu área: ${newArea}`;
+      const message = `El reclamo #${claimId} ha sido transferido del área ${oldArea} al área ${newArea}.`;
       
-      // Notify via Email
+      // Notificar por correo electrónico
+      // Prepara email
       if (responsibleEmail) {
           await this.sendEmail(responsibleEmail, subject, message);
       }
 
-      // Notify via App (if we have a responsible user ID)
+      // Notificar en la aplicación (si se proporciona ID de usuario responsable)
       if (responsibleId) {
           await this.create({
               userId: responsibleId,
@@ -70,10 +79,13 @@ export class NotificationsService {
       }
   }
 
+  // Notifica asignación de reclamo
   async notifyAssigneeChange(claimId: string, newAssigneeName: string, newAssigneeEmail: string, newAssigneeId: string) {
       const subject = `Se te ha asignado el reclamo ${claimId}`;
       const message = `Hola ${newAssigneeName}, ahora eres responsable del reclamo ${claimId}.`;
       
+      // Envía push
+      // Envía correo
       await this.sendEmail(newAssigneeEmail, subject, message);
 
       await this.create({

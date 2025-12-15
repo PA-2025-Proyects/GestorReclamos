@@ -1,3 +1,4 @@
+// Importaciones
 import { Injectable, UnauthorizedException, BadRequestException } from '@nestjs/common';
 import { UsersService } from '../users/users.service';
 import { JwtService } from '@nestjs/jwt';
@@ -5,6 +6,7 @@ import * as bcrypt from 'bcrypt';
 import { RegisterDto } from './dto/register.dto';
 import { UserRole } from '../users/entities/user.entity';
 
+// Servicio de autenticación y autorización
 @Injectable()
 export class AuthService {
   constructor(
@@ -12,6 +14,7 @@ export class AuthService {
     private jwtService: JwtService,
   ) {}
 
+  // Registrar nuevo usuario
   async register(registerDto: RegisterDto) {
     const existingUser = await this.usersService.findByEmail(registerDto.email);
     if (existingUser) {
@@ -21,12 +24,13 @@ export class AuthService {
     const newUser = await this.usersService.create({
         ...registerDto,
         role: UserRole.CLIENT,
-        area: undefined // Ensure no area is assigned
+        area: undefined // Asegura que no se asigne área
     });
 
     return this.login(newUser);
   }
 
+  // Validar credenciales
   async validateUser(email: string, pass: string): Promise<any> {
     const user = await this.usersService.findByEmail(email);
     if (user && (await bcrypt.compare(pass, user.password))) {
@@ -36,15 +40,16 @@ export class AuthService {
     return null;
   }
 
+  // Iniciar sesión
   async login(user: any) {
     const payload = { 
         email: user.email, 
         sub: user._id,
-        _id: user._id, // Explicitly include _id for frontend compatibility
+        _id: user._id,
         role: user.role, 
         name: user.name,
-        client: user._id, // The User IS the Client
-        area: user.area // Include area for RBAC
+        client: user._id,
+        area: user.area
     };
     return {
       access_token: this.jwtService.sign(payload),

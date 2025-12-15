@@ -30,33 +30,32 @@ async function bootstrap() {
       }
       console.log(`Usuario encontrado: ${user.name} (${user._id})`);
 
-      // Verify Role
+      // Verificar rol
       if (user.role !== UserRole.CLIENT) {
            throw new Error('El usuario no tiene rol de CLIENTE');
       }
 
-      // Simulate Request Context (normally done by Controller/Guards)
-      // We will call services directly but we need to pass the IDs manually as the controller would do.
+      // Simular contexto de solicitud
       
-      // 2. Create Project
+      // 2. Crear Proyecto
       console.log('Creando proyecto...');
       const projectDto = {
           name: 'Proyecto de Prueba E2E',
           type: ProjectType.SOFTWARE_DEV,
           description: 'Proyecto creado automáticamente por script de prueba',
-          clientId: user._id.toString() // Controller does this automatically
+          clientId: user._id.toString() // El controlador hace esto automáticamente
       };
       
       const project = await projectsService.create(projectDto);
       console.log(`Proyecto creado: ${project.name} (${project._id})`);
-      console.log(`Client ID en Proyecto: ${project.client}`);
+      console.log(`ID de Cliente en Proyecto: ${project.client}`);
 
-      // Verify Project Client Link
+      // Verificar vínculo Proyecto-Cliente
       if (project.client.toString() !== user._id.toString()) {
           throw new Error('El proyecto no se vinculó correctamente al usuario cliente');
       }
 
-      // 3. Create Claim
+      // 3. Crear Reclamo
       console.log('Creando reclamo...');
       
       const areas = await areasService.findAll();
@@ -72,25 +71,25 @@ async function bootstrap() {
           priority: ClaimPriority.HIGH,
           criticality: ClaimCriticality.MEDIUM,
           projectId: project._id.toString(),
-          clientId: user._id.toString(), // Controller does this automatically
+          clientId: user._id.toString(), // El controlador hace esto automáticamente
           areaId: area._id.toString()
       };
 
       const claim = await claimsService.create(claimDto);
       console.log(`Reclamo creado: ${claim.title} (${claim._id})`);
-      console.log(`Client ID en Reclamo: ${claim.client}`);
+      console.log(`ID de Cliente en Reclamo: ${claim.client}`);
 
-      // Verify Claim Client Link
+      // Verificar vínculo Reclamo-Cliente
       if (claim.client.toString() !== user._id.toString()) {
           throw new Error('El reclamo no se vinculó correctamente al usuario cliente');
       }
 
       console.log('=========================================');
-      console.log('PRUEBA E2E COMPLETADA CON ÉXITO');
+      console.log('PRUEBA DE FLUJO COMPLETADA CON ÉXITO');
       console.log('=========================================');
 
   } catch (error) {
-      console.error('Error durante la prueba:', error);
+      console.error('Error durante la prueba de flujo:', error);
   }
 
   await app.close();

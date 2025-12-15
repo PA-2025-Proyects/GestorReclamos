@@ -8,15 +8,10 @@ export class ClaimsMapper {
 
     let displayArea = claim.area;
 
-    // If area is internal, show parent area (if exists) or hide internal details
+    // Mostrar área padre si es un área interna
     if (claim.area && claim.area['isInternal']) {
        if (claim.area['parentArea']) {
            displayArea = claim.area['parentArea'] as any;
-       } else {
-           // Fallback if no parent area is defined for an internal area
-           // (This assumes the client shouldn't know it's in a specific sub-area)
-           // Maybe we can create a dummy area or just show the internal one but with limited info?
-           // For now, let's assume parentArea is always populated if isInternal is true
        }
     }
 
@@ -27,11 +22,10 @@ export class ClaimsMapper {
       status: claim.status,
       type: claim.type,
       priority: claim.priority,
-      // Criticality is internal
-      // criticality: claim.criticality,
+      // La criticidad es solo para uso interno
       client: claim.client,
       project: claim.project,
-      area: displayArea, // The "Public" area
+      area: displayArea, // Área pública
       createdAt: claim.createdAt,
       updatedAt: claim.updatedAt,
       attachments: claim.attachments,

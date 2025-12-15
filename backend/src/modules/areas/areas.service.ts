@@ -1,12 +1,15 @@
+// Importaciones
 import { Injectable, ConflictException, NotFoundException } from '@nestjs/common';
 import { CreateAreaDto } from './dto/create-area.dto';
 import { UpdateAreaDto } from './dto/update-area.dto';
 import { AreasRepository } from './repositories/areas.repository';
 
+// Servicio de áreas
 @Injectable()
 export class AreasService {
   constructor(private readonly areasRepository: AreasRepository) {}
 
+  // Crea área
   async create(createAreaDto: CreateAreaDto) {
     try {
       const existingArea = await this.areasRepository.findOneWithDeleted({
@@ -30,6 +33,7 @@ export class AreasService {
     }
   }
 
+  // Obtiene áreas
   async findAll(query: any = {}) {
     const filter: any = {};
     if (query.search) {
@@ -41,18 +45,22 @@ export class AreasService {
     return this.areasRepository.findAll(filter);
   }
 
+  // Obtiene áreas públicas
   async findAllPublic() {
     return this.areasRepository.findPublicAreas();
   }
 
+  // Obtiene por ID
   async findOne(id: string) {
     return this.areasRepository.findById(id);
   }
 
+  // Actualiza área existente
   async update(id: string, updateAreaDto: UpdateAreaDto) {
     return this.areasRepository.update(id, updateAreaDto);
   }
 
+  // Elimina área (soft delete)
   async remove(id: string) {
     return this.areasRepository.softDelete(id);
   }

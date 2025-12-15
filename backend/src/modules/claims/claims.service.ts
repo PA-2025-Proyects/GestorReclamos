@@ -1,3 +1,4 @@
+// Importaciones
 import { Injectable, NotFoundException, Inject, forwardRef } from '@nestjs/common';
 import { CreateClaimDto } from './dto/create-claim.dto';
 import { UpdateClaimDto } from './dto/update-claim.dto';
@@ -9,14 +10,13 @@ import { UserRole } from '../users/entities/user.entity';
 import { ClaimStatus, Claim } from './entities/claim.entity';
 import { HistoryAction } from './entities/claim-history.entity';
 import { ClientSession, Types } from 'mongoose';
-
 import { AddFeedbackDto } from './dto/add-feedback.dto';
-
 import { ProjectsRepository } from '../projects/repositories/projects.repository';
 import { InternalCommentsRepository } from './repositories/internal-comments.repository';
 import { CreateInternalCommentDto } from './dto/create-internal-comment.dto';
 import { NotificationsService } from '../notifications/notifications.service';
 
+// Servicio de gestión de reclamos
 @Injectable()
 export class ClaimsService {
   constructor(
@@ -30,6 +30,7 @@ export class ClaimsService {
     private readonly notificationsService: NotificationsService,
   ) {}
 
+  // Agregar feedback
   async addFeedback(id: string, userId: string, addFeedbackDto: AddFeedbackDto) {
       const claim = await this.claimsRepository.findById(id);
       const user = await this.usersRepository.findById(userId);
@@ -42,13 +43,14 @@ export class ClaimsService {
       await this.historyRepository.create({
           claim: claim,
           action: HistoryAction.FEEDBACK_ADDED,
-          description: `Feedback added: ${addFeedbackDto.rating}/5`,
+          description: `Feedback agregado: ${addFeedbackDto.rating}/5`,
           performedBy: user as any
       });
 
       return updatedClaim;
   }
 
+  // Verifica permisos
   async addInternalComment(claimId: string, userId: string, createCommentDto: CreateInternalCommentDto) {
     const claim = await this.claimsRepository.findById(claimId);
     const user = await this.usersRepository.findById(userId);
@@ -60,47 +62,41 @@ export class ClaimsService {
         attachments: createCommentDto.attachments || []
     });
 
-    // Comment history recording removed as per request
-    /*
-    await this.historyRepository.create({
-        claim: claim,
-        action: HistoryAction.COMMENT_ADDED,
-        description: 'Internal comment added',
-        performedBy: user as any
-    });
-    */
+    // Historial de comentarios deshabilitado
 
     return comment;
   }
 
+  // Obtiene comentarios de un reclamo
   async getInternalComments(claimId: string) {
       return this.commentsRepository.findByClaimId(claimId);
   }
 
+  // Crea reclamo
   async create(createClaimDto: CreateClaimDto) {
     const session = await this.claimsRepository.startSession();
     session.startTransaction();
 
     try {
-      // client is now a User
+      // El cliente es ahora un Usuario
       const client = await this.usersRepository.findById(createClaimDto.clientId);
       if (!client) {
-        throw new NotFoundException('Client User not found');
+        throw new NotFoundException('Usuario cliente no encontrado');
       }
       
       const project = await this.projectsRepository.findById(createClaimDto.projectId);
       if (!project) {
-          throw new NotFoundException('Project not found');
+          throw new NotFoundException('Proyecto no encontrado');
       }
 
       let area: any = null;
       if (createClaimDto.areaId) {
           area = await this.areasRepository.findById(createClaimDto.areaId);
           if (!area) {
-              throw new NotFoundException('Area not found');
+              throw new NotFoundException('Área no encontrada');
           }
       } else {
-           throw new Error('Area is required');
+           throw new Error('El área es requerida');
       }
 
       const newClaim = await this.claimsRepository.create({
@@ -111,11 +107,11 @@ export class ClaimsService {
           status: ClaimStatus.PENDING
       }, session);
 
-      // Create history entry
+      // Crear entrada en el historial
       await this.historyRepository.create({
           claim: newClaim,
           action: HistoryAction.CREATED,
-          description: 'Claim created',
+          description: 'Reclamo creado',
           newArea: area as any,
           newStatus: ClaimStatus.PENDING,
       }, session);
@@ -130,6 +126,7 @@ export class ClaimsService {
     }
   }
 
+  // Obtiene reclamos
   async findAll(query: any = {}) {
     const filter: any = {};
     
@@ -158,8 +155,8 @@ export class ClaimsService {
     }
 
     if (query.areaId) {
-        // Find sub-areas to include them in the filter
-        // If a client filters by "IT" (Public), they should also see claims in "Backend" (Internal, child of IT)
+        // Incluir subáreas en el filtro
+        // Si un cliente filtra por "TI" (Público), también verá reclamos en "Backend" (Interno, hijo de TI)
         const subAreas = await this.areasRepository.findSubAreas(query.areaId);
         const areaIds = [new Types.ObjectId(query.areaId), ...subAreas.map(a => a._id)];
         
@@ -206,6 +203,7 @@ export class ClaimsService {
     return claims;
   }
 
+  // Obtiene por ID
   async findOne(id: string, options: { maskInternalAreas?: boolean } = {}) {
     const claim = await this.claimsRepository.findById(id);
     
@@ -216,26 +214,27 @@ export class ClaimsService {
     return claim;
   }
 
+  // Ocultar información de áreas internas según los permisos
   private maskInternalArea(claim: Claim): Claim {
       const area: any = claim.area;
-      // Check if area exists and is internal
+      // Verificar si el área existe y es interna
       if (area && area.isInternal) {
-          // If it has a parent area, show that instead
+          // Si tiene un área padre, mostrar esa en su lugar
           if (area.parentArea) {
               claim.area = area.parentArea;
           } 
-          // If no parent area, keep it as is or handle otherwise? 
-          // For now, if it's internal and has no parent, we leave it (or could nullify it).
-          // Assuming valid data structure has parents for subareas.
+          // Si no hay área padre, se mantiene como está
       }
       return claim;
   }
 
   
+  // Obtiene historialbios de un reclamo
   async getHistory(id: string) {
       return this.historyRepository.findByClaimId(id);
   }
 
+  // Actualiza prioridad existente
   async update(id: string, updateClaimDto: UpdateClaimDto) {
     const session = await this.claimsRepository.startSession();
     session.startTransaction();
@@ -243,7 +242,7 @@ export class ClaimsService {
     try {
         const currentClaim = await this.claimsRepository.findById(id);
         
-        // Prevent editing client and project
+        // Prevenir la edición de cliente y proyecto
         delete (updateClaimDto as any).clientId;
         delete (updateClaimDto as any).projectId;
         delete (updateClaimDto as any).client;
@@ -251,7 +250,7 @@ export class ClaimsService {
 
         const updateData: any = { ...updateClaimDto };
         let historyAction: HistoryAction | null = null;
-        let description = 'Claim updated';
+        let description = 'Reclamo actualizado';
         let previousArea = currentClaim.area;
         let newArea = currentClaim.area;
         let previousAssignee = currentClaim.assignedTo;
@@ -259,7 +258,7 @@ export class ClaimsService {
         let previousStatus = currentClaim.status;
         let newStatus = currentClaim.status;
         
-        // Handle Area Change
+        // Manejar cambio de área
         if (updateClaimDto.areaId && updateClaimDto.areaId !== currentClaim.area?.toString()) {
              const area = await this.areasRepository.findById(updateClaimDto.areaId);
              updateData.area = area._id;
@@ -267,13 +266,13 @@ export class ClaimsService {
              historyAction = HistoryAction.AREA_CHANGED;
              description = `Area changed from ${previousArea?.['name'] || 'None'} to ${area.name}`;
              
-             // Find Supervisors of the new Area
+             // Buscar supervisores del nuevo Área
              const supervisors = await this.usersRepository.findAll({
                  role: UserRole.SUPERVISOR,
                  area: area._id
              });
 
-             // Notify each supervisor
+             // Notificar a cada supervisor
              for (const supervisor of supervisors) {
                  await this.notificationsService.notifyAreaChange(
                      id,
@@ -285,32 +284,32 @@ export class ClaimsService {
              }
         }
 
-        // Handle Assignment Change
+        // Manejar cambio de asignación
         if (updateClaimDto.assignedTo && updateClaimDto.assignedTo !== currentClaim.assignedTo?.toString()) {
             const user = await this.usersRepository.findById(updateClaimDto.assignedTo);
             updateData.assignedTo = user._id;
             newAssignee = user as any;
-            if (!historyAction) historyAction = HistoryAction.ASSIGNED; // Prefer specific actions
-            description = `Assigned to ${user.name}`;
+            if (!historyAction) historyAction = HistoryAction.ASSIGNED; // Preferir acciones específicas
+            description = `Asignado a ${user.name}`;
             
-            // Auto-transition to IN_PROCESS if currently PENDING
+            // Cambio automático a EN_PROCESO si está PENDIENTE
             if (currentClaim.status === ClaimStatus.PENDING) {
                 updateData.status = ClaimStatus.IN_PROCESS;
                 newStatus = ClaimStatus.IN_PROCESS;
-                historyAction = HistoryAction.STATUS_CHANGED; // Override to show status change + assignment context
-                description = `Assigned to ${user.name} and status changed to ${ClaimStatus.IN_PROCESS}`;
+                historyAction = HistoryAction.STATUS_CHANGED; // Muestra cambio de estado + asignación
+                description = `Asignado a ${user.name} y estado cambiado a ${ClaimStatus.IN_PROCESS}`;
             }
              
-             // Send notification
+             // Enviar notificación
              this.notificationsService.notifyAssigneeChange(id, user.name, user.email, user._id.toString());
         }
 
-        // Handle Status Change
+        // Manejar cambio de estado
         if (updateClaimDto.status && updateClaimDto.status !== currentClaim.status) {
             updateData.status = updateClaimDto.status;
             newStatus = updateClaimDto.status;
             historyAction = HistoryAction.STATUS_CHANGED;
-            description = `Status changed to ${updateClaimDto.status}`;
+            description = `Estado cambiado a ${updateClaimDto.status}`;
             
             if (updateClaimDto.status === ClaimStatus.RESOLVED) {
                 historyAction = HistoryAction.RESOLVED;
@@ -324,7 +323,7 @@ export class ClaimsService {
         
         const updatedClaim = await this.claimsRepository.update(id, updateData, session);
         
-        // Record History if significant change occurred
+        // Registrar en el historial si hubo un cambio significativo
         if (historyAction || updateClaimDto.resolutionSummary) {
              let performedBy: any = null;
              if (updateClaimDto.userId) {
@@ -333,8 +332,8 @@ export class ClaimsService {
 
              await this.historyRepository.create({
                  claim: updatedClaim,
-                 action: historyAction || HistoryAction.COMMENT_ADDED, // Default if just updating info
-                 description: updateClaimDto.resolutionSummary ? `Resolution: ${updateClaimDto.resolutionSummary}` : description,
+                 action: historyAction || HistoryAction.COMMENT_ADDED, // Valor por defecto al actualizar información
+                 description: updateClaimDto.resolutionSummary ? `Resolución: ${updateClaimDto.resolutionSummary}` : description,
                  performedBy: performedBy as any,
                  previousArea: previousArea as any,
                  newArea: newArea as any,
@@ -356,6 +355,7 @@ export class ClaimsService {
     }
   }
 
+  // Elimina reclamo (soft delete)o lógico)
   async remove(id: string) {
     return this.claimsRepository.softDelete(id);
   }

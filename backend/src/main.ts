@@ -12,12 +12,12 @@ async function bootstrap() {
     forbidNonWhitelisted: true,
   }));
   
-  app.enableCors(); // Enable CORS for frontend integration later
+  app.enableCors(); // Habilitar CORS para la integración con el frontend
 
   const configService = app.get(ConfigService);
   const port = configService.get<number>('PORT') || 3000;
   
   await app.listen(port);
-  console.log(`Application is running on: ${await app.getUrl()}`);
+  console.log(`Aplicación ejecutándose en: ${await app.getUrl()}`);
 }
 bootstrap();

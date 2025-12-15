@@ -30,16 +30,16 @@ const ClaimDetails: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   
-  const [activeTab, setActiveTab] = useState<'overview' | 'comments' | 'history' | 'feedback'>('overview');
+  const [activeTab, setActiveTab] = useState<'detalles' | 'comentarios' | 'historial' | 'retroalimentacion'>('detalles');
   const [newComment, setNewComment] = useState('');
   const [submittingComment, setSubmittingComment] = useState(false);
   const [commentAttachments, setCommentAttachments] = useState<string[]>([]);
   
-  // Pagination State for Comments
+  // Configuración de paginación para comentarios
   const [currentCommentPage, setCurrentCommentPage] = useState(1);
   const commentsPerPage = 5;
 
-  // Calculate pagination
+  // Cálculo de índices para la paginación
   const indexOfLastComment = currentCommentPage * commentsPerPage;
   const indexOfFirstComment = indexOfLastComment - commentsPerPage;
   const currentComments = comments.slice(indexOfFirstComment, indexOfLastComment);
@@ -51,7 +51,7 @@ const ClaimDetails: React.FC = () => {
     }
   };
   
-  // Feedback State
+  // Estado de la retroalimentación
   const [rating, setRating] = useState(5);
   const [feedbackText, setFeedbackText] = useState('');
   const [submittingFeedback, setSubmittingFeedback] = useState(false);
@@ -70,7 +70,7 @@ const ClaimDetails: React.FC = () => {
         api.get(`/claims/${id}/history`)
       ];
 
-      // Only fetch internal comments if not client
+      // Obtener comentarios internos solo si el usuario no es cliente
       if (!isClient) {
           promises.push(api.get(`/claims/${id}/comments`));
       }
@@ -80,7 +80,7 @@ const ClaimDetails: React.FC = () => {
       const historyRes = responses[1];
       const commentsRes = !isClient ? responses[2] : { data: [] };
 
-      // Supervisor Area Check: If supervisor, ensure claim is in their area
+      // Verificar que los supervisores solo vean reclamos de su área
       if (isSupervisor && claimRes.data.area) {
            const claimAreaId = claimRes.data.area._id || claimRes.data.area;
            const userAreaId = (user?.area as any)?._id || user?.area;
@@ -96,7 +96,7 @@ const ClaimDetails: React.FC = () => {
       setHistory(historyRes.data);
       setComments(commentsRes.data);
     } catch (err) {
-      console.error('Error fetching claim details:', err);
+      console.error('Error al obtener detalles del reclamo:', err);
       setError('Error al cargar los detalles del reclamo.');
     } finally {
       setLoading(false);
@@ -117,7 +117,7 @@ const ClaimDetails: React.FC = () => {
       setNewComment('');
       setCommentAttachments([]);
     } catch (err) {
-      console.error('Error adding comment:', err);
+      console.error('Error al agregar comentario:', err);
       alert('Error al agregar comentario');
     } finally {
       setSubmittingComment(false);
@@ -148,7 +148,7 @@ const ClaimDetails: React.FC = () => {
       }
       alert('Feedback enviado correctamente');
     } catch (err) {
-      console.error('Error submitting feedback:', err);
+      console.error('Error al enviar feedback:', err);
       alert('Error al enviar feedback');
     } finally {
       setSubmittingFeedback(false);
@@ -237,10 +237,10 @@ const ClaimDetails: React.FC = () => {
         </div>
       </div>
 
-      {/* Tabs */}
+      {/* Pestañas */}
       <div style={{ borderBottom: '1px solid #E5E7EB', marginBottom: '1.5rem' }}>
         <div style={{ display: 'flex', gap: '2rem' }}>
-          {['overview', ...(isClient ? [] : ['comments']), 'history', ...(isAgent ? [] : ['feedback'])].map((tab) => (
+          {['detalles', ...(isClient ? [] : ['comentarios']), 'historial', ...(isAgent ? [] : ['retroalimentacion'])].map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab as any)}
@@ -256,17 +256,17 @@ const ClaimDetails: React.FC = () => {
                 textTransform: 'capitalize'
               }}
             >
-              {tab === 'overview' ? 'Detalles' : tab === 'comments' ? 'Comentarios' : tab === 'history' ? 'Historial' : 'Feedback'}
+              {tab === 'detalles' ? 'Detalles' : tab === 'comentarios' ? 'Comentarios' : tab === 'historial' ? 'Historial' : 'Retroalimentación'}
             </button>
           ))}
         </div>
       </div>
 
-      {/* Content */}
+      {/* Contenido */}
       <div style={{ backgroundColor: 'white', borderRadius: '0.5rem', boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)', padding: '2rem' }}>
         
-        {/* OVERVIEW TAB */}
-        {activeTab === 'overview' && (
+        {/* Pestaña de Detalles */}
+        {activeTab === 'detalles' && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '2rem' }}>
             <div>
               <h3 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#111827' }}>Información General</h3>
@@ -319,7 +319,7 @@ const ClaimDetails: React.FC = () => {
                 </div>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.875rem', color: '#6B7280' }}>Área</label>
-                  <p style={{ color: '#111827' }}>{claim.area?.name || 'N/A'}</p>
+                  <p style={{ color: '#111827' }}>{claim.area?.name || 'No disponible'}</p>
                 </div>
                 </>
                 )}
@@ -346,8 +346,8 @@ const ClaimDetails: React.FC = () => {
           </div>
         )}
 
-        {/* COMMENTS TAB */}
-        {activeTab === 'comments' && (
+        {/* Pestaña de Comentarios */}
+        {activeTab === 'comentarios' && (
           <div>
             <div style={{ marginBottom: '2rem' }}>
               <h3 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#111827' }}>Comentarios Internos</h3>
@@ -372,141 +372,119 @@ const ClaimDetails: React.FC = () => {
                                 </a>
                               ))}
                            </div>
-                        </div>
-                      )}
-                    </div>
-                  ))}
 
-                  {/* Comment Pagination Controls */}
-                  {totalCommentPages > 1 && (
-                      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '1rem', marginTop: '1rem' }}>
-                          <button
-                              onClick={() => handleCommentPageChange(currentCommentPage - 1)}
-                              disabled={currentCommentPage === 1}
-                              style={{
-                                  padding: '0.25rem 0.75rem',
-                                  border: '1px solid #D1D5DB',
-                                  borderRadius: '0.375rem',
-                                  backgroundColor: currentCommentPage === 1 ? '#F3F4F6' : 'white',
-                                  color: currentCommentPage === 1 ? '#9CA3AF' : '#374151',
-                                  cursor: currentCommentPage === 1 ? 'not-allowed' : 'pointer'
-                              }}
-                          >
-                              Anterior
-                          </button>
-                          <span style={{ fontSize: '0.875rem', color: '#6B7280' }}>
-                              Página {currentCommentPage} de {totalCommentPages}
-                          </span>
-                          <button
-                              onClick={() => handleCommentPageChange(currentCommentPage + 1)}
-                              disabled={currentCommentPage === totalCommentPages}
-                              style={{
-                                  padding: '0.25rem 0.75rem',
-                                  border: '1px solid #D1D5DB',
-                                  borderRadius: '0.375rem',
-                                  backgroundColor: currentCommentPage === totalCommentPages ? '#F3F4F6' : 'white',
-                                  color: currentCommentPage === totalCommentPages ? '#9CA3AF' : '#374151',
-                                  cursor: currentCommentPage === totalCommentPages ? 'not-allowed' : 'pointer'
-                              }}
-                          >
-                              Siguiente
-                          </button>
-                      </div>
-                  )}
+    {/* Contenido */}
+    <div style={{ backgroundColor: 'white', borderRadius: '0.5rem', boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)', padding: '2rem' }}>
+      
+      {/* Pestaña de Detalles */}
+      {activeTab === 'detalles' && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '2rem' }}>
+          <div>
+            <h3 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#111827' }}>Información General</h3>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.875rem', color: '#6B7280' }}>Descripción</label>
+                <p style={{ color: '#111827', whiteSpace: 'pre-wrap' }}>{claim.description}</p>
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.875rem', color: '#6B7280' }}>Tipo</label>
+                <p style={{ color: '#111827' }}>{claim.type}</p>
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.875rem', color: '#6B7280' }}>Prioridad</label>
+                <span style={{ color: getPriorityColor(claim.priority), fontWeight: '500' }}>{claim.priority}</span>
+              </div>
+               {!isClient && (
+               <div>
+                <label style={{ display: 'block', fontSize: '0.875rem', color: '#6B7280' }}>Criticidad</label>
+                <p style={{ color: '#111827' }}>{claim.criticality}</p>
+              </div>
+              )}
+            </div>
+          </div>
+
+          <div>
+            <h3 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#111827' }}>Asignación y Relaciones</h3>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.875rem', color: '#6B7280' }}>Cliente</label>
+                {claim.client ? (
+                  <div style={{ marginTop: '0.25rem', fontSize: '0.875rem', color: '#111827' }}>
+                      <div style={{ fontWeight: '500', marginBottom: '0.25rem' }}>{claim.client.name}</div>
+                      <div style={{ marginBottom: '0.25rem' }}>Email: {claim.client.email}</div>
+                      <div>Telefono: {claim.client.phone || 'N/A'}</div>
+                  </div>
+                ) : (
+                  <p style={{ color: '#111827', fontWeight: '500' }}>N/A</p>
+                )}
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.875rem', color: '#6B7280' }}>Proyecto</label>
+                <p style={{ color: '#111827' }}>{claim.project?.name || 'N/A'}</p>
+              </div>
+              {!isClient && (
+              <>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.875rem', color: '#6B7280' }}>Asignado a</label>
+                <p style={{ color: '#111827' }}>{claim.assignedTo?.name || 'Sin asignar'}</p>
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.875rem', color: '#6B7280' }}>Área</label>
+                <p style={{ color: '#111827' }}>{claim.area?.name || 'No disponible'}</p>
+              </div>
+              </>
+              )}
+               <div>
+                <label style={{ display: 'block', fontSize: '0.875rem', color: '#6B7280' }}>Fecha Creación</label>
+                <p style={{ color: '#111827' }}>{formatDate(claim.createdAt)}</p>
+              </div>
+              {claim.attachments && claim.attachments.length > 0 && (
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.875rem', color: '#6B7280' }}>Adjuntos</label>
+                  <ul style={{ listStyle: 'none', padding: 0, marginTop: '0.5rem' }}>
+                    {claim.attachments.map((path, idx) => (
+                      <li key={idx} style={{ marginBottom: '0.25rem' }}>
+                        <a href={`http://localhost:3000${path}`} target="_blank" rel="noopener noreferrer" style={{ color: '#2563EB', textDecoration: 'underline' }}>
+                          {path.split('/').pop()}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               )}
             </div>
-
-            <div style={{ borderTop: '1px solid #E5E7EB', paddingTop: '1.5rem' }}>
-              <h4 style={{ fontSize: '1rem', fontWeight: '600', marginBottom: '0.5rem', color: '#374151' }}>Agregar Comentario</h4>
-              <form onSubmit={handleAddComment}>
-                <textarea
-                  value={newComment}
-                  onChange={(e) => setNewComment(e.target.value)}
-                  placeholder="Escribe un comentario interno..."
-                  rows={3}
-                  style={{ 
-                    width: '100%', 
-                    padding: '0.75rem', 
-                    borderRadius: '0.375rem', 
-                    border: '1px solid #D1D5DB', 
-                    marginBottom: '1rem',
-                    resize: 'vertical',
-                    fontFamily: 'inherit'
-                  }}
-                  required
-                />
-
-                <div style={{ marginBottom: '1rem' }}>
-                    <FileUploader onUploadComplete={handleCommentUploadComplete} label="Adjuntar archivo al comentario" />
-                    {commentAttachments.length > 0 && (
-                        <ul style={{ listStyle: 'none', padding: 0, marginTop: '0.5rem' }}>
-                            {commentAttachments.map((path, index) => (
-                                <li key={index} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.875rem', marginBottom: '0.25rem' }}>
-                                    <span style={{ color: '#4B5563' }}>{path.split('/').pop()}</span>
-                                    <button 
-                                        type="button" 
-                                        onClick={() => handleRemoveCommentAttachment(index)}
-                                        style={{ color: '#EF4444', background: 'none', border: 'none', cursor: 'pointer', fontSize: '0.75rem', textDecoration: 'underline' }}
-                                    >
-                                        Eliminar
-                                    </button>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={submittingComment}
-                  style={{ 
-                    backgroundColor: '#2563EB', 
-                    color: 'white', 
-                    padding: '0.5rem 1.5rem', 
-                    borderRadius: '0.375rem', 
-                    border: 'none', 
-                    cursor: submittingComment ? 'not-allowed' : 'pointer',
-                    fontWeight: '500',
-                    opacity: submittingComment ? 0.7 : 1
-                  }}
-                >
-                  {submittingComment ? 'Enviando...' : 'Enviar Comentario'}
-                </button>
-              </form>
-            </div>
           </div>
-        )}
+        </div>
+      )}
 
-        {/* HISTORY TAB */}
-        {activeTab === 'history' && (
-          <div>
-            <h3 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#111827' }}>Historial de Cambios</h3>
-            {history.length === 0 ? (
-               <p style={{ color: '#6B7280', fontStyle: 'italic' }}>No hay historial disponible.</p>
+      {/* Pestaña de Comentarios */}
+      {activeTab === 'comentarios' && (
+        <div>
+          <div style={{ marginBottom: '2rem' }}>
+            <h3 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#111827' }}>Comentarios Internos</h3>
+            {comments.length === 0 ? (
+              <p style={{ color: '#6B7280', fontStyle: 'italic' }}>No hay comentarios aún.</p>
             ) : (
-              <div style={{ position: 'relative', borderLeft: '2px solid #E5E7EB', marginLeft: '1rem', paddingLeft: '1.5rem' }}>
-                {history.map((item) => (
-                  <div key={item._id} style={{ marginBottom: '2rem', position: 'relative' }}>
-                    <div style={{ 
-                      position: 'absolute', 
-                      left: '-2.1rem', 
-                      top: '0.25rem', 
-                      width: '1rem', 
-                      height: '1rem', 
-                      borderRadius: '50%', 
-                      backgroundColor: '#9CA3AF',
-                      border: '2px solid white'
-                    }} />
-                    <div style={{ display: 'flex', flexDirection: 'column' }}>
-                      <span style={{ fontSize: '0.875rem', color: '#9CA3AF', marginBottom: '0.25rem' }}>
-                        {formatDate(item.createdAt)}
-                      </span>
-                      <span style={{ fontWeight: '600', color: '#374151' }}>
-                        {item.action}
-                      </span>
-                      <p style={{ color: '#4B5563', fontSize: '0.95rem' }}>
-                        {item.description}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                {currentComments.map((comment) => (
+                  <div key={comment._id} style={{ backgroundColor: '#F9FAFB', padding: '1rem', borderRadius: '0.5rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
+                      <span style={{ fontWeight: '600', color: '#374151' }}>{comment.user?.name || 'Usuario'}</span>
+                      <span style={{ fontSize: '0.875rem', color: '#9CA3AF' }}>{formatDate(comment.createdAt)}</span>
+                    </div>
+                    <p style={{ color: '#4B5563', whiteSpace: 'pre-wrap' }}>{comment.message}</p>
+                    {comment.attachments && comment.attachments.length > 0 && (
+                      <div style={{ marginTop: '0.5rem', borderTop: '1px solid #E5E7EB', paddingTop: '0.5rem' }}>
+                         <span style={{ fontSize: '0.75rem', color: '#6B7280', display: 'block', marginBottom: '0.25rem' }}>Adjuntos:</span>
+                         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                            {comment.attachments.map((path, i) => (
+                              <a key={i} href={`http://localhost:3000${path}`} target="_blank" rel="noopener noreferrer" style={{ fontSize: '0.875rem', color: '#2563EB', textDecoration: 'underline' }}>
+                                {path.split('/').pop()}
+                              </a>
+                            ))}
+                         </div>
+                      </div>
+                    )}
                       </p>
                       <span style={{ fontSize: '0.875rem', color: '#6B7280', marginTop: '0.25rem' }}>
                         Por: {item.performedBy?.name || 'Sistema'}
@@ -519,8 +497,8 @@ const ClaimDetails: React.FC = () => {
           </div>
         )}
 
-        {/* FEEDBACK TAB */}
-        {activeTab === 'feedback' && !isAgent && (
+        {/* Pestaña de Retroalimentación */}
+        {activeTab === 'retroalimentacion' && !isAgent && (
           <div>
             <h3 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#111827' }}>Feedback del Cliente</h3>
             

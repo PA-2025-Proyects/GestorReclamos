@@ -1,13 +1,16 @@
+// Importaciones
 import { Controller, Post, UseInterceptors, UploadedFile, BadRequestException } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { extname } from 'path';
 import { UploadsService } from './uploads.service';
 
+// Controlador de subida de archivos
 @Controller('uploads')
 export class UploadsController {
   constructor(private readonly uploadsService: UploadsService) {}
 
+  // Sube un archivo
   @Post()
   @UseInterceptors(FileInterceptor('file', {
     storage: diskStorage({
@@ -24,6 +27,7 @@ export class UploadsController {
        cb(null, true);
     }
   }))
+  // Procesa el archivo subido
   uploadFile(@UploadedFile() file: Express.Multer.File) {
     if (!file) {
         throw new BadRequestException('File is required');

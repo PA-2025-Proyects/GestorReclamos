@@ -43,7 +43,7 @@ const Register: React.FC = () => {
         password: formData.password
       });
       
-      // Auto login after registration
+      // Inicio de sesión automático después del registro
       const { access_token } = response.data;
       
       if (access_token) {
@@ -51,7 +51,7 @@ const Register: React.FC = () => {
         login(access_token, payload);
         navigate('/claims'); // Clients go to claims
       } else {
-         // Fallback if no token returned (though backend does return it)
+         // Respuesta por defecto si no se recibe token (aunque el backend siempre lo devuelve)
          navigate('/login');
       }
 

@@ -15,7 +15,7 @@ export class Notification {
   @Prop({ required: true })
   message: string;
 
-  @Prop({ default: 'INFO' }) // INFO, WARNING, SUCCESS, ERROR
+  @Prop({ default: 'INFO' }) // TIPOS: INFO, WARNING, SUCCESS, ERROR
   type: string;
 
   @Prop({ default: false })

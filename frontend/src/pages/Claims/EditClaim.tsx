@@ -14,7 +14,7 @@ const EditClaim: React.FC = () => {
   const [fetching, setFetching] = useState(true);
   const [error, setError] = useState('');
 
-  // Form Data
+  // Estado del formulario
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [type, setType] = useState<ClaimType>(ClaimType.TECHNICAL_SUPPORT);
@@ -27,7 +27,7 @@ const EditClaim: React.FC = () => {
   const [areaId, setAreaId] = useState('');
   const [attachments, setAttachments] = useState<string[]>([]);
 
-  // Dropdown Data
+  // Datos para selectores
   const [clients, setClients] = useState<User[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [users, setUsers] = useState<User[]>([]);
@@ -50,17 +50,10 @@ const EditClaim: React.FC = () => {
     init();
   }, [id]);
 
-  // Fetch Projects when Client changes
+  // Cargar proyectos del cliente
   useEffect(() => {
-    // Only fetch projects if we have a client ID AND projects list is empty or we changed client
-    // But since this is EditClaim and client is disabled, we really only need to fetch once.
     if (selectedClientId) {
       fetchProjects(selectedClientId);
-    } else {
-       // Do NOT reset projects if selectedClientId is empty initially, 
-       // wait for it to be populated.
-       // setProjects([]);
-       // setSelectedProjectId('');
     }
   }, [selectedClientId]);
 
@@ -124,15 +117,11 @@ const EditClaim: React.FC = () => {
 
   const fetchClients = async () => {
     try {
-      // Always fetch all clients for Agent/Admin to ensure we can resolve the ID
-      // even if the user role logic is slightly off.
+      // Cargar todos los clientes
       const response = await api.get('/users?role=Client');
       setClients(response.data);
       
-      // If current user is client, just ensure they are in the list (redundant if API returns them)
-      if (user?.role === UserRole.CLIENT) {
-           // Maybe filter? No, API ?role=Client should return them.
-      }
+      // Verificar si el usuario es cliente
     } catch (err) {
       console.error('Error fetching clients:', err);
       setError('Error al cargar clientes.');
@@ -167,9 +156,7 @@ const EditClaim: React.FC = () => {
     setError('');
 
     if (!selectedClientId) {
-        // If client ID is missing but we are editing, we might want to allow it if the backend handles it.
-        // But for now, let's just log it and proceed if it's disabled (read-only mode).
-        if (!loading) { // Just a check to avoid loop, though redundant
+        if (!loading) { // Evitar bucle
              console.warn('Proceeding with empty Client ID (Read-Only Mode)');
         }
     }
@@ -194,7 +181,7 @@ const EditClaim: React.FC = () => {
       };
 
       await api.patch(`/claims/${id}`, payload);
-      navigate('/claims'); // Redirect back to list
+      navigate('/claims'); // Volver al listado
     } catch (err: any) {
       console.error('Error updating claim:', err);
       setError(err.response?.data?.message || 'Error al actualizar el reclamo.');
@@ -220,7 +207,7 @@ const EditClaim: React.FC = () => {
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
             
-            {/* Title */}
+            {/* Título */}
             <div>
                 <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500', color: '#374151' }}>Título</label>
                 <input 
@@ -233,7 +220,7 @@ const EditClaim: React.FC = () => {
                 />
             </div>
 
-            {/* Client & Project Row - Read Only */}
+            {/* Fila Cliente y Proyecto (solo lectura) */}
             <div style={{ display: 'flex', gap: '1rem', flexDirection: 'row' }}>
                 <div style={{ flex: 1 }}>
                     <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500', color: '#374151' }}>Cliente</label>
@@ -261,7 +248,7 @@ const EditClaim: React.FC = () => {
                 </div>
             </div>
 
-            {/* Type & Priority Row */}
+            {/* Fila Tipo y Prioridad */}
             <div style={{ display: 'flex', gap: '1rem', flexDirection: 'row' }}>
                 <div style={{ flex: 1 }}>
                     <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500', color: '#374151' }}>Tipo</label>
@@ -304,7 +291,7 @@ const EditClaim: React.FC = () => {
                 </div>
             </div>
 
-            {/* Status, Assigned To, Area Row */}
+            {/* Fila Estado, Asignado y Área */}
             <div style={{ display: 'flex', gap: '1rem', flexDirection: 'row' }}>
                 <div style={{ flex: 1 }}>
                     <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500', color: '#374151' }}>Estado</label>
@@ -357,7 +344,7 @@ const EditClaim: React.FC = () => {
                 </div>
             </div>
 
-            {/* Description */}
+            {/* Descripción */}
             <div>
                 <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500', color: '#374151' }}>Descripción</label>
                 <textarea 
@@ -370,7 +357,7 @@ const EditClaim: React.FC = () => {
                 />
             </div>
 
-            {/* Attachments */}
+            {/* Archivos adjuntos */}
             <div>
                 <FileUploader onUploadComplete={handleUploadComplete} label="Adjuntar archivos" />
                 {attachments.length > 0 && (
@@ -393,7 +380,7 @@ const EditClaim: React.FC = () => {
                 )}
             </div>
 
-            {/* Buttons */}
+            {/* Acciones */}
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem', marginTop: '1rem' }}>
                 <button
                     type="button"

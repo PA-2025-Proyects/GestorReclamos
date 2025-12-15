@@ -16,12 +16,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     if (token) {
-      // In a real app, we might fetch user profile here
-      // For now, we assume token presence implies authenticated
-      // We could decode the token to get user info if it's a JWT
+      // Verificar autenticación con el token
       try {
           const payload = JSON.parse(atob(token.split('.')[1]));
-          // Ensure _id is available (map from sub if missing)
+          // Asegurar que _id esté disponible (mapear desde sub si falta)
           if (!payload._id && payload.sub) {
             payload._id = payload.sub;
           }
@@ -36,7 +34,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const login = (newToken: string, userData: any) => {
     localStorage.setItem('token', newToken);
     setToken(newToken);
-    setUser(userData); // In real JWT, we might extract this from token
+    setUser(userData); // Establecer datos del usuario
   };
 
   const logout = () => {

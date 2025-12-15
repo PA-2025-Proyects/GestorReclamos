@@ -1,8 +1,10 @@
+// Importaciones
 import { Injectable, Logger } from '@nestjs/common';
 import { ClaimsRepository } from '../claims/repositories/claims.repository';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { NotificationsService } from '../notifications/notifications.service';
 
+// Servicio de informes
 @Injectable()
 export class ReportsService {
     private readonly logger = new Logger(ReportsService.name);
@@ -12,26 +14,29 @@ export class ReportsService {
         private readonly notificationsService: NotificationsService,
     ) {}
 
+    // Genera informe semanal
     @Cron(CronExpression.EVERY_WEEK)
     async handleWeeklyReport() {
-        this.logger.log('Running weekly report job...');
+        this.logger.log('Ejecutando trabajo de informe semanal...');
         const stats = await this.getDashboardStats();
         
-        // Convert stats to a readable string (simplified for email)
+        // Convierte las estadísticas a un string legible (simplificado para email)
         const reportContent = JSON.stringify(stats, null, 2);
         
-        // Send email to admin (simulated)
+        // Envía email al administrador (simulado)
         await this.notificationsService.sendEmail(
             'admin@company.com',
-            'Weekly Claims Report',
-            `Here is the weekly report summary:\n\n${reportContent}`
+            'Reporte Semanal de Reclamos',
+            `Resumen del reporte semanal:\n\n${reportContent}`
         );
     }
 
+    // Obtiene reclamos por cliente
     async getClaimsByClient(clientId: string) {
         return this.claimsRepository.getClaimsByClientLastMonth(clientId);
     }
 
+    // Obtiene estadísticas del panel
     async getDashboardStats(filter: any = {}) {
         const [
             monthlyStats, 
@@ -55,11 +60,11 @@ export class ReportsService {
             this.claimsRepository.getClaimsCreatedVsResolvedLast30Days(filter)
         ]);
 
-        // Process claimsCreatedVsResolved to merge created and resolved by date
+        // Procesa claimsCreatedVsResolved para combinar creados y resueltos por fecha
         const createdMap = new Map();
         const resolvedMap = new Map();
         
-        // Check if array is not empty
+        // Verifica si el arreglo no está vacío
         if (claimsCreatedVsResolved && claimsCreatedVsResolved.length > 0) {
             const { created, resolved } = claimsCreatedVsResolved[0];
             
@@ -95,38 +100,41 @@ export class ReportsService {
         };
     }
 
+    // Genera reporte en formato CSV
     async generateCsvReport(): Promise<string> {
         const claims = await this.claimsRepository.findAll();
         if (!claims || claims.length === 0) {
             return '';
         }
 
+        // Encabezados del CSV
         const headers = [
             'ID', 
-            'Title', 
-            'Description', 
-            'Status', 
-            'Priority', 
-            'Criticality', 
-            'Type', 
-            'Client', 
-            'Project', 
-            'Area', 
-            'Assigned To', 
-            'Created At', 
-            'Resolved At'
+            'Título', 
+            'Descripción', 
+            'Estado', 
+            'Prioridad', 
+            'Criticidad', 
+            'Tipo', 
+            'Cliente', 
+            'Proyecto', 
+            'Área', 
+            'Asignado a', 
+            'Fecha de creación', 
+            'Fecha de resolución'
         ];
         
+        // Procesa cada reclamo para el CSV
         const rows = claims.map(claim => {
-            const clientName = (claim.client as any)?.name || 'Unknown';
-            const projectName = (claim.project as any)?.name || 'None';
-            const areaName = (claim.area as any)?.name || 'None';
-            const assignedToName = (claim.assignedTo as any)?.name || 'Unassigned';
+            const clientName = (claim.client as any)?.name || 'Desconocido';
+            const projectName = (claim.project as any)?.name || 'Ninguno';
+            const areaName = (claim.area as any)?.name || 'Sin área';
+            const assignedToName = (claim.assignedTo as any)?.name || 'Sin asignar';
 
             return [
                 claim._id.toString(),
                 claim.title,
-                claim.description.replace(/(\r\n|\n|\r)/gm, " "), // Remove newlines for CSV safety
+                claim.description.replace(/(\r\n|\n|\r)/gm, " "), // Elimina saltos de línea para el CSV
                 claim.status,
                 claim.priority,
                 claim.criticality,
@@ -143,7 +151,7 @@ export class ReportsService {
         const csvContent = [
             headers.join(','),
             ...rows.map(row => row.map(field => {
-                // Escape quotes and wrap in quotes
+                // Escapa comillas y envuelve en comillas
                 const stringField = String(field || '');
                 return `"${stringField.replace(/"/g, '""')}"`;
             }).join(','))

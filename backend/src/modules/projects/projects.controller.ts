@@ -1,3 +1,4 @@
+// Importaciones
 import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Request, ForbiddenException, Query, Inject, forwardRef } from '@nestjs/common';
 import { ProjectsService } from './projects.service';
 import { CreateProjectDto } from './dto/create-project.dto';
@@ -9,7 +10,8 @@ import { UserRole } from '../users/entities/user.entity';
 import { ClaimsService } from '../claims/claims.service';
 import { ClaimStatus } from '../claims/entities/claim.entity';
 
-@Controller('projects')
+// Controlador de proyectos
+@Controller('proyectos')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class ProjectsController {
   constructor(
@@ -18,56 +20,63 @@ export class ProjectsController {
     private readonly claimsService: ClaimsService
   ) {}
 
+  // Crea un proyecto
   @Post()
   @Roles(UserRole.ADMIN, UserRole.AGENT, UserRole.CLIENT)
   async create(@Body() createProjectDto: CreateProjectDto, @Request() req) {
     if (req.user.role === UserRole.CLIENT) {
-        // Use the logged-in user's ID as the client
+        // Usar el ID del usuario autenticado como cliente
         createProjectDto.clientId = req.user.userId;
     }
     return this.projectsService.create(createProjectDto);
   }
 
+  // Obtiene proyectos
   @Get()
   async findAll(@Query() query: any, @Request() req) {
+    // Los clientes solo ven sus propios proyectos
     if (req.user.role === UserRole.CLIENT) {
         query.clientId = req.user.userId;
     }
     return this.projectsService.findAll(query);
   }
 
-  @Get('client/:clientId')
+  // Busca proyectos por cliente
+  @Get('cliente/:clientId')
   findByClient(@Param('clientId') clientId: string) {
       return this.projectsService.findByClient(clientId);
   }
 
+  // Obtiene un proyecto por ID
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.projectsService.findOne(id);
   }
 
+  // Actualiza un proyecto
   @Patch(':id')
   @Roles(UserRole.ADMIN, UserRole.CLIENT)
   async update(@Param('id') id: string, @Body() updateProjectDto: UpdateProjectDto, @Request() req) {
     if (req.user.role === UserRole.CLIENT) {
-        // Ensure the project belongs to the client
+        // Verificar que el proyecto pertenezca al cliente
         const project = await this.projectsService.findOne(id);
         const clientId = (project.client as any)._id ? (project.client as any)._id.toString() : project.client.toString();
         
         if (clientId !== req.user.userId) {
             throw new ForbiddenException('Solo puedes editar tus propios proyectos');
         }
-        // Prevent changing the client owner
+        // Prevenir el cambio de propietario
         delete updateProjectDto.clientId;
     }
     return this.projectsService.update(id, updateProjectDto);
   }
 
+  // Elimina un proyecto
   @Delete(':id')
   @Roles(UserRole.ADMIN, UserRole.CLIENT)
   async remove(@Param('id') id: string, @Request() req) {
     if (req.user.role === UserRole.CLIENT) {
-        // Ensure the project belongs to the client
+        // Verificar que el proyecto pertenezca al cliente
         const project = await this.projectsService.findOne(id);
         const clientId = (project.client as any)._id ? (project.client as any)._id.toString() : project.client.toString();
         
@@ -75,7 +84,7 @@ export class ProjectsController {
             throw new ForbiddenException('Solo puedes eliminar tus propios proyectos');
         }
 
-        // Check for unresolved claims
+        // Verificar que no tenga reclamos pendientes
         const unresolvedClaims = await this.claimsService.findAll({
             projectId: id,
             status: { $ne: ClaimStatus.RESOLVED }
