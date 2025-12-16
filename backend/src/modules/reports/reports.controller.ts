@@ -1,5 +1,5 @@
 // Importaciones
-import { Controller, Get, Query, UseGuards, Request } from '@nestjs/common';
+import { Controller, Get, Post, Query, UseGuards, Request, Header, Res, Param } from '@nestjs/common';
 import { ReportsService } from './reports.service';
 import type { Response } from 'express';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
