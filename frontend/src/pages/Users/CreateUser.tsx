@@ -24,7 +24,7 @@ const CreateUser: React.FC = () => {
     fetchAreas();
     if (isSupervisor) {
         setRole(UserRole.AGENT);
-        // Assuming user.area is available and has _id if populated, or is string
+        // Obtener ID del área del usuario
         const areaId = (user?.area as any)?._id || user?.area;
         if (areaId) setSelectedArea(areaId.toString());
     }
@@ -36,7 +36,7 @@ const CreateUser: React.FC = () => {
       setAreas(response.data);
     } catch (err) {
       console.error(err);
-      // Non-blocking error for areas
+      // Error no bloqueante
     }
   };
 

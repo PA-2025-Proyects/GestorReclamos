@@ -19,7 +19,7 @@ import ProjectsList from './pages/Projects/ProjectsList';
 import CreateProject from './pages/Projects/CreateProject';
 import EditProject from './pages/Projects/EditProject';
 
-// Protected Route Component
+// Componente de Ruta Protegida
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { isAuthenticated } = useAuth();
   if (!isAuthenticated) {

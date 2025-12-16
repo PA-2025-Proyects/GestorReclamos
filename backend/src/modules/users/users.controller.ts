@@ -1,3 +1,4 @@
+// Importaciones
 import { Controller, Get, Post, Body, Patch, Param, Delete, Query, UseGuards, Request, ForbiddenException } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { CreateUserDto } from './dto/create-user.dto';
@@ -7,25 +8,28 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { UserRole } from './entities/user.entity';
 
+// Controlador de usuarios
 @Controller('users')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
+  // Crea usuario
   @Post()
   @Roles(UserRole.ADMIN, UserRole.SUPERVISOR)
   create(@Body() createUserDto: CreateUserDto, @Request() req) {
     if (req.user.role === UserRole.SUPERVISOR) {
         if (createUserDto.role !== UserRole.AGENT) {
-            throw new ForbiddenException('Supervisors can only create Agents');
+            throw new ForbiddenException('Los supervisores solo pueden crear Agentes');
         }
         const areaId = req.user.area?._id || req.user.area;
-        // Force area assignment
+        // Asignar automáticamente el área del supervisor al nuevo agente
         createUserDto.area = areaId;
     }
     return this.usersService.create(createUserDto);
   }
 
+  // Obtiene perfil actual
   @Get()
   @Roles(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.AGENT) 
   findAll(@Query() query: any, @Request() req) {
@@ -39,11 +43,13 @@ export class UsersController {
     return this.usersService.findAll(query);
   }
 
+  // Obtiene por ID
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.usersService.findOne(id);
   }
 
+  // Actualiza perfil actual existente
   @Patch(':id')
   @Roles(UserRole.ADMIN, UserRole.SUPERVISOR)
   async update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto, @Request() req) {
@@ -54,24 +60,25 @@ export class UsersController {
         const myAreaId = areaId ? areaId.toString() : '';
 
         if (targetUser.role !== UserRole.AGENT) {
-             throw new ForbiddenException('Supervisors can only update Agents');
+             throw new ForbiddenException('Los supervisores solo pueden actualizar Agentes');
         }
         if (targetAreaId !== myAreaId) {
-             throw new ForbiddenException('You can only update agents in your area');
+             throw new ForbiddenException('Solo puedes actualizar agentes de tu área');
         }
         
-        // Prevent changing role to something else
+        // Evitar que se cambie el rol a algo que no sea AGENTE
         if (updateUserDto.role && updateUserDto.role !== UserRole.AGENT) {
-             throw new ForbiddenException('Cannot change role');
+             throw new ForbiddenException('No puedes cambiar el rol');
         }
-        // Prevent changing area
+        // Evitar que se cambie el área
         if (updateUserDto.area && updateUserDto.area !== myAreaId) {
-             throw new ForbiddenException('Cannot change area');
+             throw new ForbiddenException('No puedes cambiar el área');
         }
     }
     return this.usersService.update(id, updateUserDto);
   }
 
+  // Elimina usuario (soft delete o lógico)
   @Delete(':id')
   @Roles(UserRole.ADMIN, UserRole.SUPERVISOR)
   async remove(@Param('id') id: string, @Request() req) {
@@ -82,10 +89,10 @@ export class UsersController {
         const myAreaId = areaId ? areaId.toString() : '';
 
         if (targetUser.role !== UserRole.AGENT) {
-             throw new ForbiddenException('Supervisors can only delete Agents');
+             throw new ForbiddenException('Los supervisores solo pueden eliminar Agentes');
         }
         if (targetAreaId !== myAreaId) {
-             throw new ForbiddenException('You can only delete agents in your area');
+             throw new ForbiddenException('Solo puedes eliminar agentes de tu área');
         }
     }
     return this.usersService.remove(id);

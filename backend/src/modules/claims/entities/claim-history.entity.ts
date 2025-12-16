@@ -6,14 +6,14 @@ import { Area } from '../../areas/entities/area.entity';
 import { Types } from 'mongoose';
 
 export enum HistoryAction {
-  CREATED = 'Created',
-  STATUS_CHANGED = 'Status Changed',
-  ASSIGNED = 'Assigned',
-  REASSIGNED = 'Reassigned',
-  AREA_CHANGED = 'Area Changed',
-  COMMENT_ADDED = 'Comment Added',
-  FEEDBACK_ADDED = 'Feedback Added',
-  RESOLVED = 'Resolved',
+  CREATED = 'Creado',
+  STATUS_CHANGED = 'Estado Cambiado',
+  ASSIGNED = 'Asignado',
+  REASSIGNED = 'Reasignado',
+  AREA_CHANGED = 'Área Cambiada',
+  COMMENT_ADDED = 'Comentario Agregado',
+  FEEDBACK_ADDED = 'Retroalimentación Agregada',
+  RESOLVED = 'Resuelto',
 }
 
 @Schema()
@@ -28,7 +28,7 @@ export class ClaimHistory extends BaseEntity {
   description: string;
 
   @Prop({ type: Types.ObjectId, ref: User.name })
-  performedBy: User; // Who performed the action
+  performedBy: User; // Usuario que realizó la acción
 
   @Prop({ type: Types.ObjectId, ref: Area.name })
   previousArea: Area;

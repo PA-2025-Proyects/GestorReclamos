@@ -16,7 +16,7 @@ const UsersList: React.FC = () => {
   const [roleFilter, setRoleFilter] = useState<string>('');
   const itemsPerPage = 6;
 
-  // Safety check for users
+  // Validar usuarios
   const safeUsers = Array.isArray(users) ? users : [];
   const indexOfLastItem = currentPage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
@@ -73,7 +73,7 @@ const UsersList: React.FC = () => {
       await api.delete(`/users/${id}`);
       setUsers(users.filter(u => u._id !== id));
       
-      // Adjust pagination if needed
+      // Ajustar paginación si es necesario
       if (currentItems.length === 1 && currentPage > 1) {
           setCurrentPage(currentPage - 1);
       }
@@ -276,7 +276,7 @@ const UsersList: React.FC = () => {
           </tbody>
         </table>
 
-        {/* Pagination Controls */}
+        {/* Controles de paginación */}
         {totalPages > 1 && (
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem', borderTop: '1px solid #E5E7EB' }}>
                 <button

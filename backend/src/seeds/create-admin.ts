@@ -11,7 +11,7 @@ async function bootstrap() {
   const email = 'admin@company.com';
   const password = 'admin123password';
 
-  console.log('Creating Admin User...');
+  console.log('Creando usuario administrador...');
 
   try {
       let existingUser;
@@ -29,18 +29,18 @@ async function bootstrap() {
           role: UserRole.ADMIN,
           phone: '987654321'
         } as any);
-        console.log('Admin user created successfully.');
+        console.log('Usuario administrador creado exitosamente.');
       } else {
-        console.log('Admin user already exists.');
-         // Update role just in case
+        console.log('El usuario administrador ya existe.');
+         // Actualizar el rol por si acaso
         if (existingUser.role !== UserRole.ADMIN) {
              await usersService.update(existingUser._id.toString(), { role: UserRole.ADMIN } as any);
-             console.log('User role updated to ADMIN.');
+             console.log('Rol de usuario actualizado a ADMINISTRADOR.');
         }
       }
 
   } catch (error) {
-      console.error('Error creating admin:', error);
+      console.error('Error al crear el administrador:', error);
   }
 
   await app.close();

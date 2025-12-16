@@ -20,7 +20,7 @@ const ClaimsList: React.FC<ClaimsListProps> = ({ onlyMine = false }) => {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 6;
 
-  // Filters
+  // Filtros
   const [filterStatus, setFilterStatus] = useState<string>('');
   const [filterPriority, setFilterPriority] = useState<string>('');
   const [filterArea, setFilterArea] = useState<string>('');
@@ -32,11 +32,11 @@ const ClaimsList: React.FC<ClaimsListProps> = ({ onlyMine = false }) => {
   }, []);
 
   useEffect(() => {
-    // If filtering by "my claims", wait until user is loaded
+    // Esperar a que el usuario esté cargado
     if (onlyMine && !user) return;
     
     fetchClaims();
-  }, [filterStatus, filterPriority, filterArea, filterSort, onlyMine, user]); // Re-fetch when filters or user change
+  }, [filterStatus, filterPriority, filterArea, filterSort, onlyMine, user]);
 
   const fetchAreas = async () => {
       try {
@@ -70,7 +70,7 @@ const ClaimsList: React.FC<ClaimsListProps> = ({ onlyMine = false }) => {
       const response = await api.get('/claims', { params });
       let data = response.data;
 
-      // Apply default status filter if no specific status is selected
+      // Aplicar filtro de estado por defecto si no se selecciona uno específico
       if (!filterStatus) {
           data = data.filter((c: Claim) => c.status !== ClaimStatus.RESOLVED);
       }
@@ -105,22 +105,16 @@ const ClaimsList: React.FC<ClaimsListProps> = ({ onlyMine = false }) => {
     setFilterStatus('');
     setFilterPriority('');
     setSearchTerm('');
-    // Effect will trigger fetch due to status/priority change.
-    // If only search term was present, effect won't trigger. 
-    // We need to ensure fetch runs if only search term was cleared.
     if (!filterStatus && !filterPriority && searchTerm) {
-        // Manually trigger if only search term is cleared (and effect won't run)
-        // But we need to wait for state update... 
-        // Simplest: pass explicit empty params to a helper or just force reload.
-        // Actually, let's just add a small timeout or use a ref. 
-        // Or better: just make the Search button required for text search changes.
-        // For clearing, we can just reload window? No, that's bad.
-        setTimeout(() => fetchClaims(), 0); 
+      setTimeout(() => fetchClaims(), 0);
     }
   };
 
   const getStatusColor = (status: ClaimStatus) => {
     switch (status) {
+      case ClaimStatus.PENDING: return '#3B82F6';
+      case ClaimStatus.IN_PROCESS: return '#F59E0B';
+      case ClaimStatus.RESOLVED: return '#10B981';
       case ClaimStatus.PENDING: return '#3B82F6'; // Blue
       case ClaimStatus.IN_PROCESS: return '#F59E0B'; // Yellow
       case ClaimStatus.RESOLVED: return '#10B981'; // Green
@@ -144,7 +138,7 @@ const ClaimsList: React.FC<ClaimsListProps> = ({ onlyMine = false }) => {
     try {
       await api.delete(`/claims/${id}`);
       setClaims(claims.filter(c => c._id !== id));
-      // Adjust pagination if needed
+      // Ajustar la paginación si es necesario
       if (currentClaims.length === 1 && currentPage > 1) {
           setCurrentPage(currentPage - 1);
       }
@@ -157,10 +151,10 @@ const ClaimsList: React.FC<ClaimsListProps> = ({ onlyMine = false }) => {
   const handleTakeClaim = async (id: string) => {
     if (!user?._id) return;
     try {
-      // Assuming we can update just the assignedTo field using PATCH
+      // Actualizar solo el campo assignedTo usando PATCH
       await api.patch(`/claims/${id}`, { assignedTo: user._id });
       
-      // Update local state
+      // Actualizar el estado local
       setClaims(claims.map(c => {
           if (c._id === id) {
               return { ...c, assignedTo: { _id: user._id, name: user.name, email: user.email, role: user.role } as any };

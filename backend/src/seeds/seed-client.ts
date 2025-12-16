@@ -6,7 +6,7 @@ import { UserRole } from '../modules/users/entities/user.entity';
 async function bootstrap() {
   const app = await NestFactory.createApplicationContext(AppModule);
   const usersService = app.get(UsersService);
-  // ClientsService no longer needed
+  // ClientsService ya no es necesario
   // const clientsService = app.get(ClientsService);
 
   const email = 'cliente@test.com';
@@ -15,7 +15,7 @@ async function bootstrap() {
   console.log('Iniciando script de creación de usuario cliente de prueba...');
 
   try {
-      // 1. Create User Login
+      // 1. Crear usuario de acceso
       let existingUser;
       try {
         existingUser = await usersService.findByEmail(email);
@@ -50,8 +50,8 @@ async function bootstrap() {
 
       console.log('=========================================');
       console.log('CUENTA DE PRUEBA CREADA/VERIFICADA:');
-      console.log(`Email: ${email}`);
-      console.log(`Password: ${password}`);
+      console.log(`Correo: ${email}`);
+      console.log(`Contraseña: ${password}`);
       console.log('=========================================');
 
   } catch (error) {

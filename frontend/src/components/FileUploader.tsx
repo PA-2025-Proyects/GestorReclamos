@@ -33,10 +33,10 @@ const FileUploader: React.FC<FileUploaderProps> = ({ onUploadComplete, label = '
           filename: response.data.filename
       });
       
-      // Clear input
+      // Limpiar el input
       e.target.value = '';
     } catch (err) {
-      console.error('Error uploading file:', err);
+      console.error('Error al subir el archivo:', err);
       setError('Error al subir el archivo');
     } finally {
       setUploading(false);

@@ -21,7 +21,7 @@ const Login: React.FC = () => {
       const response = await api.post('/auth/login', { email, password });
       const { access_token } = response.data;
       
-      // Decode token to get user data for context (simple decode)
+      // Decodificar token para obtener datos del usuario
       const payload = JSON.parse(atob(access_token.split('.')[1]));
       
       login(access_token, payload);

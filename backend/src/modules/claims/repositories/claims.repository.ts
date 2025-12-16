@@ -1,9 +1,11 @@
+// Importaciones
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { Connection, Model, Types } from 'mongoose';
 import { BaseRepository } from '../../../common/repositories/base.repository';
 import { Claim } from '../entities/claim.entity';
 
+// Repositorio para operaciones de base de datos de reclamos
 @Injectable()
 export class ClaimsRepository extends BaseRepository<Claim> {
   constructor(
@@ -13,6 +15,7 @@ export class ClaimsRepository extends BaseRepository<Claim> {
     super(claimModel, dbConnection);
   }
 
+  // Buscar reclamo por ID con relaciones pobladas
   async findById(id: string): Promise<Claim> {
     const entity = await this.claimModel.findById(id)
         .populate('client')
@@ -31,6 +34,7 @@ export class ClaimsRepository extends BaseRepository<Claim> {
     return entity;
   }
 
+  // Obtener todos los reclamos con filtros y ordenación
   async findAll(filter: any = {}, sort: any = { createdAt: 1 }): Promise<Claim[]> {
     return this.claimModel.find({ ...filter, deletedAt: null })
         .populate('client')
@@ -45,6 +49,7 @@ export class ClaimsRepository extends BaseRepository<Claim> {
         .exec();
   }
 
+  // Obtener reclamos de un cliente del último mes
   async getClaimsByClientLastMonth(clientId: string): Promise<Claim[]> {
     const oneMonthAgo = new Date();
     oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
@@ -56,6 +61,7 @@ export class ClaimsRepository extends BaseRepository<Claim> {
     }).exec();
   }
 
+  // Obtener estadísticas de reclamos por mes
   async getClaimsByMonth(filter: any = {}): Promise<any[]> {
      return this.claimModel.aggregate([
          {
@@ -74,6 +80,7 @@ export class ClaimsRepository extends BaseRepository<Claim> {
      ]).exec();
   }
 
+  // Obtener estadísticas de reclamos por tipo
   async getStatsByType(filter: any = {}): Promise<any[]> {
     return this.claimModel.aggregate([
       { $match: { deletedAt: null, ...filter } },
@@ -81,6 +88,7 @@ export class ClaimsRepository extends BaseRepository<Claim> {
     ]).exec();
   }
 
+  // Obtener estadísticas de reclamos por estado
   async getStatsByStatus(filter: any = {}): Promise<any[]> {
     return this.claimModel.aggregate([
       { $match: { deletedAt: null, ...filter } },
@@ -88,6 +96,7 @@ export class ClaimsRepository extends BaseRepository<Claim> {
     ]).exec();
   }
 
+  // Obtener estadísticas de reclamos por área
   async getStatsByArea(filter: any = {}): Promise<any[]> {
     return this.claimModel.aggregate([
       { $match: { deletedAt: null, area: { $ne: null }, ...filter } },
@@ -104,6 +113,7 @@ export class ClaimsRepository extends BaseRepository<Claim> {
     ]).exec();
   }
 
+  // Obtener estadísticas de reclamos por asignado
   async getStatsByAssignee(filter: any = {}): Promise<any[]> {
     return this.claimModel.aggregate([
       { $match: { deletedAt: null, assignedTo: { $ne: null }, ...filter } },
@@ -120,6 +130,7 @@ export class ClaimsRepository extends BaseRepository<Claim> {
     ]).exec();
   }
 
+  // Obtener tiempo promedio de resolución de reclamos
   async getAverageResolutionTime(filter: any = {}): Promise<any[]> {
     return this.claimModel.aggregate([
       { 
@@ -144,6 +155,7 @@ export class ClaimsRepository extends BaseRepository<Claim> {
     ]).exec();
   }
 
+  // Obtener tiempo promedio de resolución por prioridad
   async getAverageResolutionTimeByPriority(filter: any = {}): Promise<any[]> {
     return this.claimModel.aggregate([
       { 
@@ -168,6 +180,7 @@ export class ClaimsRepository extends BaseRepository<Claim> {
     ]).exec();
   }
 
+  // Obtener los 5 clientes con más reclamos
   async getTopClients(filter: any = {}): Promise<any[]> {
     return this.claimModel.aggregate([
         { $match: { deletedAt: null, ...filter } },
@@ -187,6 +200,7 @@ export class ClaimsRepository extends BaseRepository<Claim> {
     ]).exec();
   }
 
+  // Obtener comparativa de reclamos creados vs resueltos en los últimos 30 días
   async getClaimsCreatedVsResolvedLast30Days(filter: any = {}): Promise<any[]> {
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);

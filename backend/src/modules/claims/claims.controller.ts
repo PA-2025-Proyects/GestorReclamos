@@ -7,10 +7,10 @@ import { CreateInternalCommentDto } from './dto/create-internal-comment.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
-
 import { ClaimsMapper } from './claims.mapper';
 import { UserRole } from '../users/entities/user.entity';
 
+// Controlador de reclamos
 @Controller('claims')
 export class ClaimsController {
   constructor(
@@ -18,6 +18,7 @@ export class ClaimsController {
     private readonly claimsMapper: ClaimsMapper
   ) {}
 
+  // Agregar feedback (solo CLIENTE)
   @Post(':id/feedback')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.CLIENT)
@@ -25,10 +26,10 @@ export class ClaimsController {
       if (req.user.role === UserRole.CLIENT) {
           const claim = await this.claimsService.findOne(id);
           
-          // User ID is the Client ID
+          // Obtener ID del cliente
           const clientId = req.user.userId;
           
-          // claim.client is an ObjectId (unless populated). We compare strings.
+          // Comparar IDs de cliente
           const claimClientId = (claim.client as any)._id ? (claim.client as any)._id.toString() : claim.client.toString();
           
           if (!clientId || claimClientId !== clientId) {
@@ -38,6 +39,7 @@ export class ClaimsController {
       return this.claimsService.addFeedback(id, req.user.userId, addFeedbackDto);
   }
 
+  // Agregar comentario interno (solo personal autorizado)
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.AGENT, UserRole.SUPERVISOR)
   @Post(':id/comments')
@@ -45,6 +47,7 @@ export class ClaimsController {
       return this.claimsService.addInternalComment(id, req.user.userId, createCommentDto);
   }
 
+  // Obtener comentarios (solo personal autorizado)
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.AGENT, UserRole.SUPERVISOR)
   @Get(':id/comments')
@@ -52,50 +55,45 @@ export class ClaimsController {
       return this.claimsService.getInternalComments(id);
   }
 
+  // Crear reclamo
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
   async create(@Body() createClaimDto: CreateClaimDto, @Request() req) {
     if (req.user.role === UserRole.CLIENT) {
-        // Use the logged-in user's ID as the client
+        // Asignar ID de cliente autenticado
         createClaimDto.clientId = req.user.userId;
     }
     return this.claimsService.create(createClaimDto);
   }
 
+  // Obtener reclamos con filtros
   @Get()
   @UseGuards(JwtAuthGuard, RolesGuard)
   async findAll(@Query() query: any, @Request() req) {
     if (req.user.role === UserRole.CLIENT) {
-        // Force filter by User ID (Client)
+        // Filtrar por cliente
         query.clientId = req.user.userId;
         query.maskInternalAreas = true;
     }
 
     if (req.user.role === UserRole.AGENT) {
-        // Force filter by Agent's Area
-        // We expect req.user.area to be populated (either ID or object)
+        // Filtrar por área del agente
         const areaId = req.user.area?._id || req.user.area;
         if (areaId) {
             query.areaId = areaId.toString();
         } else {
-            // If user has no area, what should happen? 
-            // Maybe they see nothing, or maybe everything (bad).
-            // Let's assume they should see nothing if they aren't assigned an area.
-            // Or we throw an error? Or return empty list.
-            // Returning empty list is safer.
-            // But for now, let's just log a warning and maybe filter by a non-existent ID.
-             console.warn(`User ${req.user.email} (Role: ${req.user.role}) has no area assigned.`);
-             query.areaId = "000000000000000000000000"; // Dummy ID to return nothing
+            // Usar ID inválido si no hay área
+            console.warn(`Usuario ${req.user.email} (Rol: ${req.user.role}) no tiene área asignada.`);
+            query.areaId = "000000000000000000000000"; // ID inválido para no devolver resultados
         }
     } else if (req.user.role === UserRole.SUPERVISOR) {
-        // Supervisors can see their area OR claims with no area
+        // Filtros para supervisores
         const areaId = req.user.area?._id || req.user.area;
         if (areaId) {
             query.areaIdOrNull = areaId.toString();
         } else {
-             console.warn(`Supervisor ${req.user.email} has no area assigned.`);
-             // If no area assigned, maybe only show unassigned area claims?
-             // For safety, let's show only unassigned area claims
+             console.warn(`Supervisor ${req.user.email} no tiene área asignada.`);
+             // Mostrar solo reclamos sin área
              query.areaIdOrNull = "null";
         }
     }
@@ -103,23 +101,26 @@ export class ClaimsController {
     return this.claimsService.findAll(query);
   }
 
+  // Obtener reclamo por ID
   @Get(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   async findOne(@Param('id') id: string, @Request() req) {
     const options: any = {};
     
-    // Default to Client view if not authenticated or if role is Client
+    // Vista por defecto para clientes o usuarios no autenticados
     if (!req.user || req.user.role === UserRole.CLIENT) {
         options.maskInternalAreas = true;
     }
     return this.claimsService.findOne(id, options);
   }
 
+  // Obtener historial de cambios de un reclamo
   @Get(':id/history')
   getHistory(@Param('id') id: string) {
       return this.claimsService.getHistory(id);
   }
 
+  // Actualizar reclamo (solo ADMIN, AGENTE, SUPERVISOR)
   @Patch(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.AGENT, UserRole.SUPERVISOR)
@@ -127,6 +128,7 @@ export class ClaimsController {
     return this.claimsService.update(id, updateClaimDto);
   }
 
+  // Eliminar reclamo (solo ADMIN)
   @Delete(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)

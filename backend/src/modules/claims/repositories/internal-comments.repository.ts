@@ -18,7 +18,7 @@ export class InternalCommentsRepository extends BaseRepository<InternalComment> 
         return await this.commentModel
           .find({ claim: new Types.ObjectId(claimId), deletedAt: null })
           .populate('user', 'name email role')
-          .sort({ createdAt: 1 }) // Chronological order
+          .sort({ createdAt: 1 }) // Orden cronológico
           .exec();
     } catch (error) {
         return [];

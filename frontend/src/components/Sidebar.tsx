@@ -24,18 +24,17 @@ const Sidebar: React.FC<SidebarProps> = ({ onLogout, user, isCollapsed }) => {
       menuItems.push({ path: '/my-claims', label: 'Reclamos Asignados', icon: '📥' });
   }
 
-  // Client only sees Dashboard (removed) and Claims.
-  // Others see Clients (as Users with role Client).
+  // Control de visibilidad de menú
   if (user?.role !== UserRole.CLIENT && user?.role !== UserRole.AGENT) {
       menuItems.push(
           { path: '/users', label: 'Usuarios', icon: '👥' },
       );
   }
 
-  // Everyone sees Projects
+  // Menú de Proyectos
   menuItems.push({ path: '/projects', label: 'Proyectos', icon: '🚀' });
 
-  // Admin and Supervisor see Areas
+  // Menú de Áreas para Admin/Supervisor
   if (user?.role === UserRole.ADMIN || user?.role === UserRole.SUPERVISOR) {
       menuItems.push(
           { path: '/areas', label: 'Áreas', icon: '🗺️' }
@@ -47,7 +46,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onLogout, user, isCollapsed }) => {
   return (
     <div style={{ 
         width: isCollapsed ? '0' : '260px', 
-        backgroundColor: '#1F2937', // Gray-800
+backgroundColor: '#1F2937',
         color: 'white',
         display: 'flex', 
         flexDirection: 'column',
@@ -59,8 +58,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onLogout, user, isCollapsed }) => {
         overflow: 'hidden',
         whiteSpace: 'nowrap'
     }}>
-      {/* Logo removed from here as it is in the header */}
-      {/* Removed empty space div */}
+{/* Contenido del menú lateral */}
 
       <div style={{ padding: '1rem' }}>
           <div style={{ 

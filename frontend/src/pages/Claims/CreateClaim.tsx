@@ -12,7 +12,7 @@ const CreateClaim: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  // Form Data
+  // Estado del formulario
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [type, setType] = useState<ClaimType>(ClaimType.TECHNICAL_SUPPORT);
@@ -23,26 +23,26 @@ const CreateClaim: React.FC = () => {
   const [selectedAreaId, setSelectedAreaId] = useState('');
   const [attachments, setAttachments] = useState<string[]>([]);
 
-  // Dropdown Data
+  // Datos para los selectores
   const [clients, setClients] = useState<User[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [areas, setAreas] = useState<Area[]>([]);
   const [loadingClients, setLoadingClients] = useState(true);
   const [loadingProjects, setLoadingProjects] = useState(false);
 
-  // Fetch Areas on mount
+  // Cargar áreas al inicio
   useEffect(() => {
     fetchAreas();
   }, []);
 
-  // Fetch Clients when User is loaded
+  // Cargar clientes al iniciar
   useEffect(() => {
     if (user) {
         fetchClients();
     }
   }, [user]);
 
-  // Fetch Projects when Client changes
+  // Actualizar proyectos al cambiar cliente
   useEffect(() => {
     if (selectedClientId) {
       fetchProjects(selectedClientId);
@@ -55,12 +55,12 @@ const CreateClaim: React.FC = () => {
   const fetchClients = async () => {
     try {
       if (user?.role === UserRole.CLIENT) {
-          // If logged in as Client, use the user itself
+          // Usar datos del cliente actual
           const myClient = user;
           setClients([myClient]);
           setSelectedClientId(myClient._id || myClient.sub);
       } else {
-          // If Admin/Agent, fetch all users with Client role
+          // Cargar lista de clientes
           const response = await api.get('/users?role=Client');
           setClients(response.data);
       }
@@ -88,7 +88,7 @@ const CreateClaim: React.FC = () => {
       setProjects(response.data);
     } catch (err) {
       console.error('Error fetching projects:', err);
-      // Don't block the UI, just show empty projects or log error
+      // Continuar sin bloquear la interfaz
     } finally {
       setLoadingProjects(false);
     }
@@ -163,7 +163,7 @@ const CreateClaim: React.FC = () => {
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
             
-            {/* Title */}
+            {/* Título */}
             <div>
                 <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500', color: '#374151' }}>Título</label>
                 <input 
@@ -176,7 +176,7 @@ const CreateClaim: React.FC = () => {
                 />
             </div>
 
-            {/* Client & Project Row */}
+            {/* Fila Cliente y Proyecto */}
             <div style={{ display: 'flex', gap: '1rem', flexDirection: 'row' }}>
                 <div style={{ flex: 1 }}>
                     <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500', color: '#374151' }}>Cliente</label>
@@ -210,7 +210,7 @@ const CreateClaim: React.FC = () => {
                 </div>
             </div>
 
-            {/* Type & Area Row */}
+            {/* Fila Tipo y Área */}
             <div style={{ display: 'flex', gap: '1rem', flexDirection: 'row' }}>
                 <div style={{ flex: 1 }}>
                     <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500', color: '#374151' }}>Tipo</label>
@@ -241,7 +241,7 @@ const CreateClaim: React.FC = () => {
                 </div>
             </div>
 
-            {/* Priority & Criticality Row */}
+            {/* Fila Prioridad y Criticidad */}
             <div style={{ display: 'flex', gap: '1rem', flexDirection: 'row' }}>
                 <div style={{ flex: 1 }}>
                     <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500', color: '#374151' }}>Prioridad</label>
@@ -271,7 +271,7 @@ const CreateClaim: React.FC = () => {
                 </div>
             </div>
 
-            {/* Description */}
+            {/* Descripción */}
             <div>
                 <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500', color: '#374151' }}>Descripción</label>
                 <textarea 
@@ -284,7 +284,7 @@ const CreateClaim: React.FC = () => {
                 />
             </div>
 
-            {/* Attachments */}
+            {/* Archivos adjuntos */}
             <div>
                 <FileUploader onUploadComplete={handleUploadComplete} label="Adjuntar archivos" />
                 {attachments.length > 0 && (
@@ -305,7 +305,7 @@ const CreateClaim: React.FC = () => {
                 )}
             </div>
 
-            {/* Buttons */}
+            {/* Acciones */}
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem', marginTop: '1rem' }}>
                 <button
                     type="button"

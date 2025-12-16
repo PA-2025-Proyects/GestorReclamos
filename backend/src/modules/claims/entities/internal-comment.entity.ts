@@ -10,13 +10,13 @@ export class InternalComment extends BaseEntity {
   claim: Claim;
 
   @Prop({ type: Types.ObjectId, ref: 'User', required: true })
-  user: User; // Employee who wrote the comment
+  user: User; // Empleado que escribió el comentario
 
   @Prop({ required: true })
   message: string;
   
   @Prop({ type: [String], default: [] })
-  attachments: string[]; // Optional files
+  attachments: string[]; // Archivos adjuntos opcionales
 }
 
 export const InternalCommentSchema = SchemaFactory.createForClass(InternalComment);

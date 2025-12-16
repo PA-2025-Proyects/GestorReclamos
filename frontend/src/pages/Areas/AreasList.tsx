@@ -15,7 +15,7 @@ const AreasList: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const itemsPerPage = 6;
 
-  // Safety check for areas
+  // Validar que areas sea un arreglo
   const safeAreas = Array.isArray(areas) ? areas : [];
   const indexOfLastItem = currentPage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
@@ -60,7 +60,7 @@ const AreasList: React.FC = () => {
       await api.delete(`/areas/${id}`);
       setAreas(areas.filter(a => a._id !== id));
       
-      // Adjust pagination if needed
+      // Ajustar paginación si es necesario
       if (currentItems.length === 1 && currentPage > 1) {
           setCurrentPage(currentPage - 1);
       }
@@ -226,40 +226,72 @@ const AreasList: React.FC = () => {
           </tbody>
         </table>
 
-        {/* Pagination Controls */}
+        {/* Controles de paginación */}
         {totalPages > 1 && (
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem', borderTop: '1px solid #E5E7EB' }}>
-                <button
-                    onClick={() => handlePageChange(currentPage - 1)}
-                    disabled={currentPage === 1}
-                    style={{
-                        padding: '0.5rem 1rem',
-                        border: '1px solid #D1D5DB',
-                        borderRadius: '0.375rem',
-                        backgroundColor: currentPage === 1 ? '#F3F4F6' : 'white',
-                        color: currentPage === 1 ? '#9CA3AF' : '#374151',
-                        cursor: currentPage === 1 ? 'not-allowed' : 'pointer'
-                    }}
-                >
-                    Anterior
-                </button>
-                <span style={{ color: '#374151' }}>
-                    Página {currentPage} de {totalPages}
-                </span>
-                <button
-                    onClick={() => handlePageChange(currentPage + 1)}
-                    disabled={currentPage === totalPages}
-                    style={{
-                        padding: '0.5rem 1rem',
-                        border: '1px solid #D1D5DB',
-                        borderRadius: '0.375rem',
-                        backgroundColor: currentPage === totalPages ? '#F3F4F6' : 'white',
-                        color: currentPage === totalPages ? '#9CA3AF' : '#374151',
-                        cursor: currentPage === totalPages ? 'not-allowed' : 'pointer'
-                    }}
-                >
-                    Siguiente
-                </button>
+            <div style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                padding: '1rem',
+                borderTop: '1px solid #E5E7EB',
+                backgroundColor: '#F9FAFB',
+                borderRadius: '0 0 0.5rem 0.5rem'
+            }}>
+                <div style={{ flex: 1 }}>
+                    <button
+                        onClick={() => handlePageChange(currentPage - 1)}
+                        disabled={currentPage === 1}
+                        style={{
+                            padding: '0.5rem 1rem',
+                            border: '1px solid #D1D5DB',
+                            borderRadius: '0.375rem',
+                            backgroundColor: currentPage === 1 ? '#F3F4F6' : 'white',
+                            color: currentPage === 1 ? '#9CA3AF' : '#374151',
+                            cursor: currentPage === 1 ? 'not-allowed' : 'pointer',
+                            fontWeight: '500',
+                            transition: 'all 0.2s',
+                            ':hover': currentPage !== 1 ? {
+                                backgroundColor: '#F3F4F6',
+                                borderColor: '#9CA3AF'
+                            } : {}
+                        }}
+                    >
+                        &larr; Anterior
+                    </button>
+                </div>
+                
+                <div style={{
+                    flex: 1,
+                    textAlign: 'center',
+                    color: '#4B5563',
+                    fontSize: '0.875rem',
+                    fontWeight: '500'
+                }}>
+                    Página <strong>{currentPage}</strong> de <strong>{totalPages}</strong>
+                </div>
+                
+                <div style={{ flex: 1, textAlign: 'right' }}>
+                    <button
+                        onClick={() => handlePageChange(currentPage + 1)}
+                        disabled={currentPage === totalPages}
+                        style={{
+                            padding: '0.5rem 1rem',
+                            border: '1px solid #D1D5DB',
+                            borderRadius: '0.375rem',
+                            backgroundColor: currentPage === totalPages ? '#F3F4F6' : 'white',
+                            color: currentPage === totalPages ? '#9CA3AF' : '#374151',
+                            cursor: currentPage === totalPages ? 'not-allowed' : 'pointer',
+                            fontWeight: '500',
+                            transition: 'all 0.2s',
+                            ':hover': currentPage !== totalPages ? {
+                                backgroundColor: '#F3F4F6',
+                                borderColor: '#9CA3AF'
+                            } : {}
+                        }}
+                    >
+                        Siguiente &rarr;
+                    </button>
+                </div>
             </div>
         )}
       </div>

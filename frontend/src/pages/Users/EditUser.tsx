@@ -11,7 +11,7 @@ const EditUser: React.FC = () => {
   const { user: currentUser } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState(''); // Optional
+  const [password, setPassword] = useState(''); // Opcional
   const [phone, setPhone] = useState('');
   const [role, setRole] = useState<UserRole>(UserRole.AGENT);
   const [areas, setAreas] = useState<Area[]>([]);
@@ -26,11 +26,11 @@ const EditUser: React.FC = () => {
     const loadData = async () => {
         setLoading(true);
         try {
-            // Fetch areas first
+            // Cargar áreas
             const areasRes = await api.get('/areas');
             setAreas(areasRes.data);
 
-            // Then fetch user
+            // Cargar datos del usuario
             const userRes = await api.get(`/users/${id}`);
             const user = userRes.data;
             setName(user.name);
@@ -38,7 +38,7 @@ const EditUser: React.FC = () => {
             setPhone(user.phone || '');
             setRole(user.role);
             
-            // Handle area (could be populated object or ID string)
+            // Manejar área (puede ser objeto o ID)
             if (user.area) {
                 if (typeof user.area === 'object' && user.area._id) {
                     setSelectedArea(user.area._id);
@@ -70,7 +70,7 @@ const EditUser: React.FC = () => {
         area: selectedArea || undefined
       };
 
-      // Only include password if user typed something
+      // Incluir contraseña solo si se ingresó
       if (password.trim()) {
           payload.password = password;
       }

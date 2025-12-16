@@ -48,7 +48,7 @@ const Dashboard: React.FC = () => {
   const handleDownloadReport = async () => {
     try {
       const response = await api.get('/reports/export/csv', {
-        responseType: 'blob', // Important for file download
+        responseType: 'blob', // Importante para la descarga de archivos
       });
       
       const url = window.URL.createObjectURL(new Blob([response.data]));
@@ -66,16 +66,16 @@ const Dashboard: React.FC = () => {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case ClaimStatus.PENDING: return '#3B82F6'; // Blue
-      case ClaimStatus.IN_PROCESS: return '#F59E0B'; // Yellow
-      case ClaimStatus.RESOLVED: return '#10B981'; // Green
+      case ClaimStatus.PENDING: return '#3B82F6'; // Azul
+      case ClaimStatus.IN_PROCESS: return '#F59E0B'; // Amarillo
+      case ClaimStatus.RESOLVED: return '#10B981'; // Verde
       default: return '#6B7280';
     }
   };
 
   const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8'];
 
-  // Process data for charts
+  // Procesar datos para los gráficos
   const processMonthlyData = () => {
     if (!stats) return [];
     
@@ -105,7 +105,7 @@ const Dashboard: React.FC = () => {
       {
           title: "Visión General",
           components: [
-              // Monthly Trend Chart
+              // Gráfico de Tendencia Mensual
               <div key="monthly" style={{ backgroundColor: 'white', padding: '1.5rem', borderRadius: '0.5rem', boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)' }}>
                   <h3 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#374151' }}>
                       Tendencia Mensual de Reclamos
@@ -125,7 +125,7 @@ const Dashboard: React.FC = () => {
                       </ResponsiveContainer>
                   </div>
               </div>,
-              // Claims by Status
+              // Reclamos por Estado
               <div key="status" style={{ backgroundColor: 'white', padding: '1.5rem', borderRadius: '0.5rem', boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)' }}>
                   <h3 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#374151' }}>
                       Distribución por Estado
@@ -159,7 +159,7 @@ const Dashboard: React.FC = () => {
       {
           title: "Análisis por Tipo",
           components: [
-              // Claims by Type
+              // Reclamos por Tipo
               <div key="type" style={{ backgroundColor: 'white', padding: '1.5rem', borderRadius: '0.5rem', boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)' }}>
                   <h3 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#374151' }}>
                       Reclamos por Tipo
@@ -201,7 +201,7 @@ const Dashboard: React.FC = () => {
                       </ResponsiveContainer>
                   </div>
               </div>,
-              // Average Resolution Time By Priority
+              // Tiempo Promedio de Resolución por Prioridad
               <div key="avgTimePriority" style={{ backgroundColor: 'white', padding: '1.5rem', borderRadius: '0.5rem', boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)' }}>
                   <h3 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#374151' }}>
                       Tiempo Promedio de Resolución por Prioridad (Horas)
@@ -226,7 +226,7 @@ const Dashboard: React.FC = () => {
       {
           title: "Carga de Trabajo",
           components: [
-              // Workload by Area
+              // Carga de Trabajo por Área
               <div key="area" style={{ backgroundColor: 'white', padding: '1.5rem', borderRadius: '0.5rem', boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)' }}>
                   <h3 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#374151' }}>
                       Carga por Área
@@ -255,7 +255,7 @@ const Dashboard: React.FC = () => {
                       </ResponsiveContainer>
                   </div>
               </div>,
-              // Workload by Assignee
+              // Carga de Trabajo por Responsable
               <div key="assignee" style={{ backgroundColor: 'white', padding: '1.5rem', borderRadius: '0.5rem', boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)' }}>
                   <h3 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#374151' }}>
                       Carga por Responsable
@@ -282,7 +282,7 @@ const Dashboard: React.FC = () => {
       {
           title: "Métricas Avanzadas",
           components: [
-              // Top 5 Clients
+              // Top 5 Clientes
               <div key="topClients" style={{ backgroundColor: 'white', padding: '1.5rem', borderRadius: '0.5rem', boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)' }}>
                   <h3 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#374151' }}>
                       Top 5 Clientes con Más Reclamos
@@ -304,7 +304,7 @@ const Dashboard: React.FC = () => {
                       </ResponsiveContainer>
                   </div>
               </div>,
-              // Created vs Resolved
+              // Creados vs Resueltos
               <div key="createdVsResolved" style={{ backgroundColor: 'white', padding: '1.5rem', borderRadius: '0.5rem', boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)' }}>
                   <h3 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#374151' }}>
                       Reclamos Creados vs Resueltos (Últimos 30 Días)
@@ -344,7 +344,7 @@ const Dashboard: React.FC = () => {
             <button
                 onClick={handleDownloadReport}
                 style={{
-                    backgroundColor: '#6B7280', // Gray
+                    backgroundColor: '#6B7280', // Gris
                     color: 'white',
                     padding: '0.75rem 1.5rem',
                     borderRadius: '0.375rem',
@@ -398,7 +398,7 @@ const Dashboard: React.FC = () => {
       {stats && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
             
-            {/* Slide Navigation */}
+            {/* Navegación de Diapositivas */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: 'white', padding: '1rem', borderRadius: '0.5rem', boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)' }}>
                 <button 
                     onClick={() => setCurrentSlide(prev => Math.max(0, prev - 1))}
@@ -455,7 +455,7 @@ const Dashboard: React.FC = () => {
                 </button>
             </div>
 
-            {/* Slide Content */}
+            {/* Contenido de la Diapositiva */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(500px, 1fr))', gap: '1.5rem' }}>
                 {slides[currentSlide].components}
             </div>
