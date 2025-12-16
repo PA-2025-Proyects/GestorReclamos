@@ -249,11 +249,7 @@ const AreasList: React.FC = () => {
                             color: currentPage === 1 ? '#9CA3AF' : '#374151',
                             cursor: currentPage === 1 ? 'not-allowed' : 'pointer',
                             fontWeight: '500',
-                            transition: 'all 0.2s',
-                            ':hover': currentPage !== 1 ? {
-                                backgroundColor: '#F3F4F6',
-                                borderColor: '#9CA3AF'
-                            } : {}
+                            transition: 'all 0.2s'
                         }}
                     >
                         &larr; Anterior
@@ -282,11 +278,7 @@ const AreasList: React.FC = () => {
                             color: currentPage === totalPages ? '#9CA3AF' : '#374151',
                             cursor: currentPage === totalPages ? 'not-allowed' : 'pointer',
                             fontWeight: '500',
-                            transition: 'all 0.2s',
-                            ':hover': currentPage !== totalPages ? {
-                                backgroundColor: '#F3F4F6',
-                                borderColor: '#9CA3AF'
-                            } : {}
+                            transition: 'all 0.2s'
                         }}
                     >
                         Siguiente &rarr;

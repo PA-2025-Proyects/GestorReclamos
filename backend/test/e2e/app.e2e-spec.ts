@@ -139,7 +139,7 @@ describe('Flujo Completo E2E (AppController)', () => {
 
   it('7. Crear Proyecto (como Cliente)', async () => {
     const response = await request(app.getHttpServer())
-      .post('/proyectos')
+      .post('/projects')
       .set('Authorization', `Bearer ${clientToken}`)
       .send({
         name: 'Proyecto Web',

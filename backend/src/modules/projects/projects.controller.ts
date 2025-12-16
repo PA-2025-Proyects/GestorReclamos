@@ -11,7 +11,7 @@ import { ClaimsService } from '../claims/claims.service';
 import { ClaimStatus } from '../claims/entities/claim.entity';
 
 // Controlador de proyectos
-@Controller('proyectos')
+@Controller('projects')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class ProjectsController {
   constructor(
@@ -42,7 +42,7 @@ export class ProjectsController {
   }
 
   // Busca proyectos por cliente
-  @Get('cliente/:clientId')
+  @Get('client/:clientId')
   findByClient(@Param('clientId') clientId: string) {
       return this.projectsService.findByClient(clientId);
   }
