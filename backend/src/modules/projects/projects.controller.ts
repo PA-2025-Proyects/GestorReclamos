@@ -1,5 +1,6 @@
 // Importaciones
 import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Request, ForbiddenException, Query, Inject, forwardRef } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
 import { ProjectsService } from './projects.service';
 import { CreateProjectDto } from './dto/create-project.dto';
 import { UpdateProjectDto } from './dto/update-project.dto';
@@ -11,6 +12,8 @@ import { ClaimsService } from '../claims/claims.service';
 import { ClaimStatus } from '../claims/entities/claim.entity';
 
 // Controlador de proyectos
+@ApiTags('Projects')
+@ApiBearerAuth()
 @Controller('projects')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class ProjectsController {
@@ -23,6 +26,8 @@ export class ProjectsController {
   // Crea un proyecto
   @Post()
   @Roles(UserRole.ADMIN, UserRole.AGENT, UserRole.CLIENT)
+  @ApiOperation({ summary: 'Crear proyecto' })
+  @ApiResponse({ status: 201, description: 'Proyecto creado.' })
   async create(@Body() createProjectDto: CreateProjectDto, @Request() req) {
     if (req.user.role === UserRole.CLIENT) {
         // Usar el ID del usuario autenticado como cliente
@@ -33,6 +38,8 @@ export class ProjectsController {
 
   // Obtiene proyectos
   @Get()
+  @ApiOperation({ summary: 'Listar proyectos' })
+  @ApiQuery({ name: 'clientId', required: false, description: 'Filtrar por ID de cliente' })
   async findAll(@Query() query: any, @Request() req) {
     // Los clientes solo ven sus propios proyectos
     if (req.user.role === UserRole.CLIENT) {
@@ -43,12 +50,16 @@ export class ProjectsController {
 
   // Busca proyectos por cliente
   @Get('client/:clientId')
+  @ApiOperation({ summary: 'Listar proyectos de un cliente específico' })
   findByClient(@Param('clientId') clientId: string) {
       return this.projectsService.findByClient(clientId);
   }
 
   // Obtiene un proyecto por ID
   @Get(':id')
+  @ApiOperation({ summary: 'Obtener proyecto por ID' })
+  @ApiResponse({ status: 200, description: 'Proyecto encontrado.' })
+  @ApiResponse({ status: 404, description: 'Proyecto no encontrado.' })
   findOne(@Param('id') id: string) {
     return this.projectsService.findOne(id);
   }
@@ -56,6 +67,7 @@ export class ProjectsController {
   // Actualiza un proyecto
   @Patch(':id')
   @Roles(UserRole.ADMIN, UserRole.CLIENT)
+  @ApiOperation({ summary: 'Actualizar proyecto' })
   async update(@Param('id') id: string, @Body() updateProjectDto: UpdateProjectDto, @Request() req) {
     if (req.user.role === UserRole.CLIENT) {
         // Verificar que el proyecto pertenezca al cliente
@@ -74,6 +86,7 @@ export class ProjectsController {
   // Elimina un proyecto
   @Delete(':id')
   @Roles(UserRole.ADMIN, UserRole.CLIENT)
+  @ApiOperation({ summary: 'Eliminar proyecto' })
   async remove(@Param('id') id: string, @Request() req) {
     if (req.user.role === UserRole.CLIENT) {
         // Verificar que el proyecto pertenezca al cliente

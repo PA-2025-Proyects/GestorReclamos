@@ -1,5 +1,6 @@
 // Importaciones
 import { Controller, Get, Post, Query, UseGuards, Request, Header, Res, Param } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { ReportsService } from './reports.service';
 import type { Response } from 'express';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -9,6 +10,8 @@ import { UserRole } from '../users/entities/user.entity';
 import { Types } from 'mongoose';
 
 // Controlador de informes
+@ApiTags('Reports')
+@ApiBearerAuth()
 @Controller('reports')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class ReportsController {
@@ -17,6 +20,7 @@ export class ReportsController {
     // Obtiene estadísticas del panel
     @Get('dashboard')
     @Roles(UserRole.ADMIN, UserRole.SUPERVISOR)
+    @ApiOperation({ summary: 'Obtener estadísticas del dashboard' })
     async getDashboardStats(@Query() query: any, @Request() req) {
       const filter: any = {};
       if (req.user.role === UserRole.SUPERVISOR) {
@@ -33,6 +37,7 @@ export class ReportsController {
   
   @Post('trigger-weekly')
   @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Generar reporte semanal manualmente' })
   async triggerWeeklyReport() {
       await this.reportsService.handleWeeklyReport();
       return { message: 'Informe semanal generado manualmente' };
@@ -42,12 +47,14 @@ export class ReportsController {
   @Get('export/csv')
   @Header('Content-Type', 'text/csv')
   @Header('Content-Disposition', 'attachment; filename="reporte_reclamos.csv"')
+  @ApiOperation({ summary: 'Exportar reclamos a CSV' })
   async exportCsv(@Res() res: Response) {
       const csv = await this.reportsService.generateCsvReport();
       res.send(csv);
   }
 
   @Get('client/:clientId')
+  @ApiOperation({ summary: 'Obtener reportes de cliente' })
   getClientReports(@Param('clientId') clientId: string) {
       return this.reportsService.getClaimsByClient(clientId);
   }
