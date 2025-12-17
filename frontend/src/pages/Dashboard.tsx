@@ -42,6 +42,7 @@ const Dashboard: React.FC = () => {
   const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
   
   const [typeChartType, setTypeChartType] = useState<'bar' | 'pie' | 'area'>('bar');
+  const [typeSortOrder, setTypeSortOrder] = useState<'none' | 'asc' | 'desc'>('none');
   const [isTypeModalOpen, setIsTypeModalOpen] = useState(false);
 
   const [avgTimeChartType, setAvgTimeChartType] = useState<'bar' | 'area'>('bar');
@@ -58,6 +59,7 @@ const Dashboard: React.FC = () => {
 
   const [topClientsLimit, setTopClientsLimit] = useState<number>(5);
   const [topClientsChartType, setTopClientsChartType] = useState<'bar' | 'pie'>('bar');
+  const [topClientsSort, setTopClientsSort] = useState<'desc' | 'asc'>('desc');
   const [isTopClientsModalOpen, setIsTopClientsModalOpen] = useState(false);
 
   const [createdVsResolvedChartType, setCreatedVsResolvedChartType] = useState<'line' | 'bar' | 'area'>('line');
@@ -209,6 +211,16 @@ const Dashboard: React.FC = () => {
     }
   };
 
+  const getTypeColor = (type: string) => {
+    switch (type) {
+      case ClaimType.TECHNICAL_SUPPORT: return '#0088FE';
+      case ClaimType.BILLING: return '#00C49F';
+      case ClaimType.SALES: return '#FFBB28';
+      case ClaimType.OTHER: return '#FF8042';
+      default: return '#8884d8';
+    }
+  };
+
   const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8'];
 
   // Procesar datos para los gráficos
@@ -244,9 +256,47 @@ const Dashboard: React.FC = () => {
     return Object.values(dataMap).sort((a, b) => a.sortValue - b.sortValue);
   };
 
+  const processTypeStats = (data: any[] | undefined) => {
+    if (!data) return [];
+    if (typeSortOrder === 'none') return data;
+    
+    return [...data].sort((a, b) => {
+        if (typeSortOrder === 'asc') return a.count - b.count;
+        return b.count - a.count;
+    });
+  };
+
+  const getDynamicColorMap = (data1: any[] | undefined, data2: any[] | undefined, keyField: string = '_id') => {
+    const uniqueKeys = new Set<string>();
+    if (data1) data1.forEach(item => uniqueKeys.add(item[keyField]));
+    if (data2) data2.forEach(item => uniqueKeys.add(item[keyField]));
+    
+    const colorMap: { [key: string]: string } = {};
+    const sortedKeys = Array.from(uniqueKeys).sort(); // Ordenar para consistencia
+    
+    sortedKeys.forEach((key, index) => {
+        colorMap[key] = COLORS[index % COLORS.length];
+    });
+    
+    return colorMap;
+  };
+
   const monthlyData = processStatsData(stats);
   const modalCurrentData = processStatsData(modalStats);
   const modalPrevData = processStatsData(comparisonStats);
+
+  const areaColorMap = React.useMemo(() => getDynamicColorMap(modalStats?.statsByArea, comparisonStats?.statsByArea), [modalStats, comparisonStats]);
+  const responsibleColorMap = React.useMemo(() => getDynamicColorMap(modalStats?.statsByAssignee, comparisonStats?.statsByAssignee), [modalStats, comparisonStats]);
+  const topClientsColorMap = React.useMemo(() => getDynamicColorMap(modalStats?.topClients, comparisonStats?.topClients, 'name'), [modalStats, comparisonStats]);
+
+  const getProcessedTopClientsData = (data: any[] | undefined) => {
+    return [...(data || [])].sort((a, b) => topClientsSort === 'desc' ? b.count - a.count : a.count - b.count);
+  };
+
+  const getProcessedResponsibleData = (data: any[] | undefined) => {
+    const sorted = [...(data || [])].sort((a, b) => responsibleSort === 'desc' ? b.count - a.count : a.count - b.count);
+    return responsibleLimit > 0 ? sorted.slice(0, responsibleLimit) : sorted;
+  };
 
   if (loading) return <div style={{ padding: '2rem' }}>Cargando panel...</div>;
 
@@ -355,7 +405,11 @@ const Dashboard: React.FC = () => {
                               <YAxis dataKey="_id" type="category" width={100} />
                               <Tooltip />
                               <Legend />
-                              <Bar dataKey="count" fill="#8884d8" name="Cantidad" />
+                              <Bar dataKey="count" fill="#8884d8" name="Cantidad">
+                                  {stats?.statsByType.map((entry, index) => (
+                                      <Cell key={`cell-${index}`} fill={getTypeColor(entry._id)} />
+                                  ))}
+                              </Bar>
                           </BarChart>
                       </ResponsiveContainer>
                   </div>
@@ -1190,6 +1244,14 @@ const Dashboard: React.FC = () => {
                         </select>
                     </div>
                     <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Orden</label>
+                        <select value={typeSortOrder} onChange={e => setTypeSortOrder(e.target.value as 'none' | 'asc' | 'desc')} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none' }}>
+                            <option value="none">Por Defecto</option>
+                            <option value="asc">Menor a Mayor</option>
+                            <option value="desc">Mayor a Menor</option>
+                        </select>
+                    </div>
+                    <div>
                         <button 
                             onClick={() => {
                                 setFilterStartDate(getFirstDayOfCurrentMonth());
@@ -1197,6 +1259,7 @@ const Dashboard: React.FC = () => {
                                 setFilterType('');
                                 setFilterArea('');
                                 setTypeChartType('bar');
+                                setTypeSortOrder('none');
                             }}
                             style={{ 
                                 padding: '0.5rem 1rem', 
@@ -1230,7 +1293,7 @@ const Dashboard: React.FC = () => {
                                         {typeChartType === 'pie' ? (
                                             <PieChart>
                                                 <Pie
-                                                    data={comparisonStats.statsByType}
+                                                    data={processTypeStats(comparisonStats.statsByType)}
                                                     cx="50%"
                                                     cy="50%"
                                                     labelLine={false}
@@ -1240,28 +1303,28 @@ const Dashboard: React.FC = () => {
                                                     dataKey="count"
                                                     nameKey="_id"
                                                 >
-                                                    {comparisonStats.statsByType.map((entry, index) => (
-                                                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                                    {processTypeStats(comparisonStats.statsByType).map((entry, index) => (
+                                                        <Cell key={`cell-${index}`} fill={getTypeColor(entry._id)} />
                                                     ))}
                                                 </Pie>
                                                 <Tooltip />
                                                 <Legend />
                                             </PieChart>
                                         ) : typeChartType === 'bar' ? (
-                                            <BarChart data={comparisonStats.statsByType} layout="vertical" margin={{ top: 20, right: 30, left: 40, bottom: 5 }}>
+                                            <BarChart data={processTypeStats(comparisonStats.statsByType)} layout="vertical" margin={{ top: 20, right: 30, left: 40, bottom: 5 }}>
                                                 <CartesianGrid strokeDasharray="3 3" />
                                                 <XAxis type="number" />
                                                 <YAxis dataKey="_id" type="category" width={100} />
                                                 <Tooltip />
                                                 <Legend />
                                                 <Bar dataKey="count" name="Cantidad" fill="#8884d8">
-                                                     {comparisonStats.statsByType.map((entry, index) => (
-                                                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                                     {processTypeStats(comparisonStats.statsByType).map((entry, index) => (
+                                                        <Cell key={`cell-${index}`} fill={getTypeColor(entry._id)} />
                                                     ))}
                                                 </Bar>
                                             </BarChart>
                                         ) : (
-                                            <AreaChart data={comparisonStats.statsByType} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+                                            <AreaChart data={processTypeStats(comparisonStats.statsByType)} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
                                                 <CartesianGrid strokeDasharray="3 3" />
                                                 <XAxis dataKey="_id" />
                                                 <YAxis />
@@ -1285,7 +1348,7 @@ const Dashboard: React.FC = () => {
                                     {typeChartType === 'pie' ? (
                                         <PieChart>
                                             <Pie
-                                                data={modalStats?.statsByType}
+                                                data={processTypeStats(modalStats?.statsByType)}
                                                 cx="50%"
                                                 cy="50%"
                                                 labelLine={false}
@@ -1295,28 +1358,28 @@ const Dashboard: React.FC = () => {
                                                 dataKey="count"
                                                 nameKey="_id"
                                             >
-                                                {modalStats?.statsByType.map((entry, index) => (
-                                                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                                {processTypeStats(modalStats?.statsByType).map((entry, index) => (
+                                                    <Cell key={`cell-${index}`} fill={getTypeColor(entry._id)} />
                                                 ))}
                                             </Pie>
                                             <Tooltip />
                                             <Legend />
                                         </PieChart>
                                     ) : typeChartType === 'bar' ? (
-                                        <BarChart data={modalStats?.statsByType} layout="vertical" margin={{ top: 20, right: 30, left: 40, bottom: 5 }}>
+                                        <BarChart data={processTypeStats(modalStats?.statsByType)} layout="vertical" margin={{ top: 20, right: 30, left: 40, bottom: 5 }}>
                                             <CartesianGrid strokeDasharray="3 3" />
                                             <XAxis type="number" />
                                             <YAxis dataKey="_id" type="category" width={100} />
                                             <Tooltip />
                                             <Legend />
                                             <Bar dataKey="count" name="Cantidad" fill="#8884d8">
-                                                {modalStats?.statsByType.map((entry, index) => (
-                                                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                                {processTypeStats(modalStats?.statsByType).map((entry, index) => (
+                                                    <Cell key={`cell-${index}`} fill={getTypeColor(entry._id)} />
                                                 ))}
                                             </Bar>
                                         </BarChart>
                                     ) : (
-                                        <AreaChart data={modalStats?.statsByType} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+                                        <AreaChart data={processTypeStats(modalStats?.statsByType)} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
                                             <CartesianGrid strokeDasharray="3 3" />
                                             <XAxis dataKey="_id" />
                                             <YAxis />
@@ -1639,7 +1702,7 @@ const Dashboard: React.FC = () => {
                                                     nameKey="_id"
                                                 >
                                                     {comparisonStats.statsByArea.map((entry, index) => (
-                                                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                                        <Cell key={`cell-${index}`} fill={areaColorMap[entry._id]} />
                                                     ))}
                                                 </Pie>
                                                 <Tooltip />
@@ -1654,7 +1717,7 @@ const Dashboard: React.FC = () => {
                                                 <Legend />
                                                 <Bar dataKey="count" name="Cantidad" fill="#9CA3AF">
                                                      {comparisonStats.statsByArea.map((entry, index) => (
-                                                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                                        <Cell key={`cell-${index}`} fill={areaColorMap[entry._id]} />
                                                     ))}
                                                 </Bar>
                                             </BarChart>
@@ -1684,7 +1747,7 @@ const Dashboard: React.FC = () => {
                                                 nameKey="_id"
                                             >
                                                 {modalStats?.statsByArea.map((entry, index) => (
-                                                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                                    <Cell key={`cell-${index}`} fill={areaColorMap[entry._id]} />
                                                 ))}
                                             </Pie>
                                             <Tooltip />
@@ -1699,7 +1762,7 @@ const Dashboard: React.FC = () => {
                                             <Legend />
                                             <Bar dataKey="count" name="Cantidad" fill="#8884d8">
                                                  {modalStats?.statsByArea.map((entry, index) => (
-                                                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                                    <Cell key={`cell-${index}`} fill={areaColorMap[entry._id]} />
                                                 ))}
                                             </Bar>
                                         </BarChart>
@@ -1843,11 +1906,7 @@ const Dashboard: React.FC = () => {
                                         {responsibleChartType === 'pie' ? (
                                             <PieChart>
                                                 <Pie
-                                                    data={(() => {
-                                                        const data = comparisonStats?.statsByAssignee || [];
-                                                        const sorted = [...data].sort((a, b) => responsibleSort === 'desc' ? b.count - a.count : a.count - b.count);
-                                                        return responsibleLimit > 0 ? sorted.slice(0, responsibleLimit) : sorted;
-                                                    })()}
+                                                    data={getProcessedResponsibleData(comparisonStats?.statsByAssignee)}
                                                     cx="50%"
                                                     cy="50%"
                                                     labelLine={false}
@@ -1857,8 +1916,8 @@ const Dashboard: React.FC = () => {
                                                     dataKey="count"
                                                     nameKey="_id"
                                                 >
-                                                    {(comparisonStats?.statsByAssignee || []).map((entry, index) => (
-                                                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                                    {getProcessedResponsibleData(comparisonStats?.statsByAssignee).map((entry, index) => (
+                                                        <Cell key={`cell-${index}`} fill={responsibleColorMap[entry._id]} />
                                                     ))}
                                                 </Pie>
                                                 <Tooltip />
@@ -1867,11 +1926,7 @@ const Dashboard: React.FC = () => {
                                         ) : (
                                             <BarChart 
                                                 layout="vertical"
-                                                data={(() => {
-                                                    const data = comparisonStats?.statsByAssignee || [];
-                                                    const sorted = [...data].sort((a, b) => responsibleSort === 'desc' ? b.count - a.count : a.count - b.count);
-                                                    return responsibleLimit > 0 ? sorted.slice(0, responsibleLimit) : sorted;
-                                                })()}
+                                                data={getProcessedResponsibleData(comparisonStats?.statsByAssignee)}
                                                 margin={{ top: 20, right: 30, left: 40, bottom: 5 }}
                                             >
                                                 <CartesianGrid strokeDasharray="3 3" />
@@ -1880,8 +1935,8 @@ const Dashboard: React.FC = () => {
                                                 <Tooltip />
                                                 <Legend />
                                                 <Bar dataKey="count" name="Cantidad" fill="#9CA3AF">
-                                                     {(comparisonStats?.statsByAssignee || []).map((entry, index) => (
-                                                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                                     {getProcessedResponsibleData(comparisonStats?.statsByAssignee).map((entry, index) => (
+                                                        <Cell key={`cell-${index}`} fill={responsibleColorMap[entry._id]} />
                                                     ))}
                                                 </Bar>
                                             </BarChart>
@@ -1900,11 +1955,7 @@ const Dashboard: React.FC = () => {
                                     {responsibleChartType === 'pie' ? (
                                         <PieChart>
                                             <Pie
-                                                data={(() => {
-                                                    const data = modalStats?.statsByAssignee || [];
-                                                    const sorted = [...data].sort((a, b) => responsibleSort === 'desc' ? b.count - a.count : a.count - b.count);
-                                                    return responsibleLimit > 0 ? sorted.slice(0, responsibleLimit) : sorted;
-                                                })()}
+                                                data={getProcessedResponsibleData(modalStats?.statsByAssignee)}
                                                 cx="50%"
                                                 cy="50%"
                                                 labelLine={false}
@@ -1914,8 +1965,8 @@ const Dashboard: React.FC = () => {
                                                 dataKey="count"
                                                 nameKey="_id"
                                             >
-                                                {(modalStats?.statsByAssignee || []).map((entry, index) => (
-                                                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                                {getProcessedResponsibleData(modalStats?.statsByAssignee).map((entry, index) => (
+                                                    <Cell key={`cell-${index}`} fill={responsibleColorMap[entry._id]} />
                                                 ))}
                                             </Pie>
                                             <Tooltip />
@@ -1924,11 +1975,7 @@ const Dashboard: React.FC = () => {
                                     ) : (
                                         <BarChart 
                                             layout="vertical"
-                                            data={(() => {
-                                                const data = modalStats?.statsByAssignee || [];
-                                                const sorted = [...data].sort((a, b) => responsibleSort === 'desc' ? b.count - a.count : a.count - b.count);
-                                                return responsibleLimit > 0 ? sorted.slice(0, responsibleLimit) : sorted;
-                                            })()}
+                                            data={getProcessedResponsibleData(modalStats?.statsByAssignee)}
                                             margin={{ top: 20, right: 30, left: 40, bottom: 5 }}
                                         >
                                             <CartesianGrid strokeDasharray="3 3" />
@@ -1937,8 +1984,8 @@ const Dashboard: React.FC = () => {
                                             <Tooltip />
                                             <Legend />
                                             <Bar dataKey="count" name="Cantidad" fill="#8884d8">
-                                                 {(modalStats?.statsByAssignee || []).map((entry, index) => (
-                                                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                                 {getProcessedResponsibleData(modalStats?.statsByAssignee).map((entry, index) => (
+                                                    <Cell key={`cell-${index}`} fill={responsibleColorMap[entry._id]} />
                                                 ))}
                                             </Bar>
                                         </BarChart>
@@ -1989,6 +2036,7 @@ const Dashboard: React.FC = () => {
                             setFilterArea('');
                             setTopClientsChartType('bar');
                             setTopClientsLimit(5);
+                            setTopClientsSort('desc');
                         }}
                         style={{ fontSize: '1.5rem', color: '#6B7280', border: 'none', background: 'none', cursor: 'pointer' }}
                     >
@@ -2032,6 +2080,13 @@ const Dashboard: React.FC = () => {
                         </select>
                     </div>
                     <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Orden</label>
+                        <select value={topClientsSort} onChange={e => setTopClientsSort(e.target.value as 'asc' | 'desc')} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none' }}>
+                            <option value="desc">Mayor a Menor</option>
+                            <option value="asc">Menor a Mayor</option>
+                        </select>
+                    </div>
+                    <div>
                         <button 
                             onClick={() => {
                                 setFilterStartDate(getFirstDayOfCurrentMonth());
@@ -2040,6 +2095,7 @@ const Dashboard: React.FC = () => {
                                 setFilterArea('');
                                 setTopClientsChartType('bar');
                                 setTopClientsLimit(5);
+                                setTopClientsSort('desc');
                             }}
                             style={{ 
                                 padding: '0.5rem 1rem', 
@@ -2073,7 +2129,7 @@ const Dashboard: React.FC = () => {
                                         {topClientsChartType === 'pie' ? (
                                             <PieChart>
                                                 <Pie
-                                                    data={comparisonStats?.topClients || []}
+                                                    data={getProcessedTopClientsData(comparisonStats?.topClients)}
                                                     cx="50%"
                                                     cy="50%"
                                                     labelLine={false}
@@ -2083,8 +2139,8 @@ const Dashboard: React.FC = () => {
                                                     dataKey="count"
                                                     nameKey="name"
                                                 >
-                                                    {(comparisonStats?.topClients || []).map((entry, index) => (
-                                                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                                    {getProcessedTopClientsData(comparisonStats?.topClients).map((entry, index) => (
+                                                        <Cell key={`cell-${index}`} fill={topClientsColorMap[entry.name]} />
                                                     ))}
                                                 </Pie>
                                                 <Tooltip />
@@ -2093,7 +2149,7 @@ const Dashboard: React.FC = () => {
                                         ) : (
                                             <BarChart 
                                                 layout="vertical"
-                                                data={comparisonStats?.topClients || []}
+                                                data={getProcessedTopClientsData(comparisonStats?.topClients)}
                                                 margin={{ top: 20, right: 30, left: 40, bottom: 5 }}
                                             >
                                                 <CartesianGrid strokeDasharray="3 3" />
@@ -2102,8 +2158,8 @@ const Dashboard: React.FC = () => {
                                                 <Tooltip />
                                                 <Legend />
                                                 <Bar dataKey="count" name="Cantidad" fill="#9CA3AF">
-                                                     {(comparisonStats?.topClients || []).map((entry, index) => (
-                                                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                                     {getProcessedTopClientsData(comparisonStats?.topClients).map((entry, index) => (
+                                                        <Cell key={`cell-${index}`} fill={topClientsColorMap[entry.name]} />
                                                     ))}
                                                 </Bar>
                                             </BarChart>
@@ -2122,7 +2178,7 @@ const Dashboard: React.FC = () => {
                                     {topClientsChartType === 'pie' ? (
                                         <PieChart>
                                             <Pie
-                                                data={modalStats?.topClients || []}
+                                                data={getProcessedTopClientsData(modalStats?.topClients)}
                                                 cx="50%"
                                                 cy="50%"
                                                 labelLine={false}
@@ -2132,8 +2188,8 @@ const Dashboard: React.FC = () => {
                                                 dataKey="count"
                                                 nameKey="name"
                                             >
-                                                {(modalStats?.topClients || []).map((entry, index) => (
-                                                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                                {getProcessedTopClientsData(modalStats?.topClients).map((entry, index) => (
+                                                    <Cell key={`cell-${index}`} fill={topClientsColorMap[entry.name]} />
                                                 ))}
                                             </Pie>
                                             <Tooltip />
@@ -2142,7 +2198,7 @@ const Dashboard: React.FC = () => {
                                     ) : (
                                         <BarChart 
                                             layout="vertical"
-                                            data={modalStats?.topClients || []}
+                                            data={getProcessedTopClientsData(modalStats?.topClients)}
                                             margin={{ top: 20, right: 30, left: 40, bottom: 5 }}
                                         >
                                             <CartesianGrid strokeDasharray="3 3" />
@@ -2151,8 +2207,8 @@ const Dashboard: React.FC = () => {
                                             <Tooltip />
                                             <Legend />
                                             <Bar dataKey="count" name="Cantidad" fill="#8884d8">
-                                                 {(modalStats?.topClients || []).map((entry, index) => (
-                                                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                                 {getProcessedTopClientsData(modalStats?.topClients).map((entry, index) => (
+                                                    <Cell key={`cell-${index}`} fill={topClientsColorMap[entry.name]} />
                                                 ))}
                                             </Bar>
                                         </BarChart>
