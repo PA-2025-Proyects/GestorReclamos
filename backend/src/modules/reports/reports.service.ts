@@ -37,7 +37,18 @@ export class ReportsService {
     }
 
     // Obtiene estadísticas del panel
-    async getDashboardStats(filter: any = {}) {
+    async getDashboardStats(filter: any = {}, limit: number = 5) {
+        // Extraer fechas del filtro si existen
+        let startDate: Date | undefined;
+        let endDate: Date | undefined;
+
+        if (filter.createdAt && filter.createdAt.$gte) {
+            startDate = new Date(filter.createdAt.$gte);
+        }
+        if (filter.createdAt && filter.createdAt.$lte) {
+            endDate = new Date(filter.createdAt.$lte);
+        }
+
         const [
             monthlyStats, 
             statsByType, 
@@ -56,8 +67,8 @@ export class ReportsService {
             this.claimsRepository.getStatsByArea(filter),
             this.claimsRepository.getStatsByAssignee(filter),
             this.claimsRepository.getAverageResolutionTimeByPriority(filter),
-            this.claimsRepository.getTopClients(filter),
-            this.claimsRepository.getClaimsCreatedVsResolvedLast30Days(filter)
+            this.claimsRepository.getTopClients(filter, limit),
+            this.claimsRepository.getClaimsCreatedVsResolved(filter, startDate, endDate)
         ]);
 
         // Procesa claimsCreatedVsResolved para combinar creados y resueltos por fecha

@@ -2,8 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
-import { ClaimStatus } from '../types';
-import type { DashboardStats } from '../types';
+import { ClaimStatus, ClaimType } from '../types';
+import type { DashboardStats, Area } from '../types';
 import {
   BarChart,
   Bar,
@@ -17,7 +17,9 @@ import {
   Pie,
   Cell,
   LineChart,
-  Line
+  Line,
+  AreaChart,
+  Area as RechartsArea
 } from 'recharts';
 
 const Dashboard: React.FC = () => {
@@ -26,8 +28,133 @@ const Dashboard: React.FC = () => {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  // Modal Filters & State
+  const [areas, setAreas] = useState<Area[]>([]);
+  const [filterStartDate, setFilterStartDate] = useState('');
+  const [filterEndDate, setFilterEndDate] = useState('');
+  const [filterType, setFilterType] = useState<ClaimType | ''>('');
+  const [filterArea, setFilterArea] = useState('');
+  const [isStacked, setIsStacked] = useState(false);
+  const [isHorizontal, setIsHorizontal] = useState(false);
+  const [statusChartType, setStatusChartType] = useState<'pie' | 'bar' | 'area'>('pie');
+  const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
+  
+  const [typeChartType, setTypeChartType] = useState<'bar' | 'pie' | 'area'>('bar');
+  const [isTypeModalOpen, setIsTypeModalOpen] = useState(false);
+
+  const [avgTimeChartType, setAvgTimeChartType] = useState<'bar' | 'area'>('bar');
+  const [avgTimeGroupBy, setAvgTimeGroupBy] = useState<'type' | 'priority'>('type');
+  const [isAvgTimeModalOpen, setIsAvgTimeModalOpen] = useState(false);
+
+  const [areaChartType, setAreaChartType] = useState<'pie' | 'bar'>('pie');
+  const [isAreaModalOpen, setIsAreaModalOpen] = useState(false);
+
+  const [responsibleChartType, setResponsibleChartType] = useState<'bar' | 'pie'>('bar');
+  const [responsibleLimit, setResponsibleLimit] = useState<number>(10);
+  const [responsibleSort, setResponsibleSort] = useState<'desc' | 'asc'>('desc');
+  const [isResponsibleModalOpen, setIsResponsibleModalOpen] = useState(false);
+
+  const [topClientsLimit, setTopClientsLimit] = useState<number>(5);
+  const [topClientsChartType, setTopClientsChartType] = useState<'bar' | 'pie'>('bar');
+  const [isTopClientsModalOpen, setIsTopClientsModalOpen] = useState(false);
+
+  const [createdVsResolvedChartType, setCreatedVsResolvedChartType] = useState<'line' | 'bar' | 'area'>('line');
+  const [isCreatedVsResolvedModalOpen, setIsCreatedVsResolvedModalOpen] = useState(false);
+  
+  const [modalStats, setModalStats] = useState<DashboardStats | null>(null);
+  const [comparisonStats, setComparisonStats] = useState<DashboardStats | null>(null);
+  const [comparisonDates, setComparisonDates] = useState<{start: string, end: string} | null>(null);
+  const [loadingModal, setLoadingModal] = useState(false);
 
   const [currentSlide, setCurrentSlide] = useState(0);
+
+  const getFirstDayOfCurrentMonth = () => {
+    const date = new Date();
+    return new Date(date.getFullYear(), date.getMonth(), 1).toISOString().split('T')[0];
+  };
+
+  const getLastDayOfCurrentMonth = () => {
+    const date = new Date();
+    return new Date(date.getFullYear(), date.getMonth() + 1, 0).toISOString().split('T')[0];
+  };
+
+  // Inicializar fechas con el mes actual
+  useEffect(() => {
+    if (!filterStartDate) setFilterStartDate(getFirstDayOfCurrentMonth());
+    if (!filterEndDate) setFilterEndDate(getLastDayOfCurrentMonth());
+  }, []);
+
+  useEffect(() => {
+    const fetchAreas = async () => {
+        try {
+            const res = await api.get('/areas');
+            setAreas(res.data);
+        } catch (error) {
+            console.error("Error fetching areas", error);
+        }
+    };
+    fetchAreas();
+  }, []);
+
+  useEffect(() => {
+    if (!isModalOpen && !isStatusModalOpen && !isTypeModalOpen && !isAvgTimeModalOpen && !isAreaModalOpen && !isResponsibleModalOpen && !isTopClientsModalOpen && !isCreatedVsResolvedModalOpen) return;
+
+    const fetchModalData = async () => {
+        setLoadingModal(true);
+        try {
+            // 1. Fetch Current Period Data
+            const currentParams = new URLSearchParams();
+            if (filterStartDate) currentParams.append('startDate', filterStartDate);
+            if (filterEndDate) currentParams.append('endDate', filterEndDate);
+            if (filterType) currentParams.append('type', filterType);
+            if (filterArea) currentParams.append('area', filterArea);
+            if (isTopClientsModalOpen) currentParams.append('limit', topClientsLimit.toString());
+
+            const currentRes = await api.get(`/reports/dashboard?${currentParams.toString()}`);
+            setModalStats(currentRes.data);
+
+            // 2. Calculate & Fetch Previous Period Data
+            if (filterStartDate && filterEndDate) {
+                const start = new Date(filterStartDate);
+                const end = new Date(filterEndDate);
+                const diffTime = Math.abs(end.getTime() - start.getTime());
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)); 
+                
+                const prevEnd = new Date(start);
+                prevEnd.setDate(prevEnd.getDate() - 1);
+                
+                const prevStart = new Date(prevEnd);
+                prevStart.setDate(prevStart.getDate() - diffDays);
+
+                const prevStartStr = prevStart.toISOString().split('T')[0];
+                const prevEndStr = prevEnd.toISOString().split('T')[0];
+                setComparisonDates({ start: prevStartStr, end: prevEndStr });
+
+                const prevParams = new URLSearchParams();
+                prevParams.append('startDate', prevStartStr);
+                prevParams.append('endDate', prevEndStr);
+                if (filterType) prevParams.append('type', filterType);
+                if (filterArea) prevParams.append('area', filterArea);
+                if (isTopClientsModalOpen) prevParams.append('limit', topClientsLimit.toString());
+
+                const prevRes = await api.get(`/reports/dashboard?${prevParams.toString()}`);
+                setComparisonStats(prevRes.data);
+            } else {
+                 setComparisonStats(null);
+                 setComparisonDates(null);
+            }
+
+        } catch (err) {
+            console.error(err);
+        } finally {
+            setLoadingModal(false);
+        }
+    };
+
+    fetchModalData();
+  }, [isModalOpen, isStatusModalOpen, isTypeModalOpen, isAvgTimeModalOpen, isAreaModalOpen, isResponsibleModalOpen, isTopClientsModalOpen, isCreatedVsResolvedModalOpen, filterStartDate, filterEndDate, filterType, filterArea, topClientsLimit]);
 
   useEffect(() => {
     const fetchStats = async () => {
@@ -73,31 +200,53 @@ const Dashboard: React.FC = () => {
     }
   };
 
+  const getStatusLabel = (status: string) => {
+    switch (status) {
+      case ClaimStatus.PENDING: return 'Pendiente';
+      case ClaimStatus.IN_PROCESS: return 'En Proceso';
+      case ClaimStatus.RESOLVED: return 'Resuelto';
+      default: return status;
+    }
+  };
+
   const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8'];
 
   // Procesar datos para los gráficos
-  const processMonthlyData = () => {
-    if (!stats) return [];
+  const processStatsData = (data: DashboardStats | null) => {
+    if (!data) return [];
     
     const dataMap: { [key: string]: any } = {};
 
-    stats.monthlyStats.forEach(item => {
-        const key = `${item._id.month}/${item._id.year}`;
+    data.monthlyStats.forEach(item => {
+        let key = '';
+        let sortValue = 0;
+
+        if (item._id.day) {
+            const dayStr = item._id.day.toString().padStart(2, '0');
+            const monthStr = item._id.month.toString().padStart(2, '0');
+            key = `${dayStr}/${monthStr}/${item._id.year}`;
+            sortValue = item._id.year * 10000 + item._id.month * 100 + item._id.day;
+        } else if (item._id.week) {
+             key = `S${item._id.week}/${item._id.year}`;
+             sortValue = item._id.year * 100 + item._id.week;
+        } else {
+             const monthStr = item._id.month.toString().padStart(2, '0');
+             key = `${monthStr}/${item._id.year}`;
+             sortValue = item._id.year * 100 + item._id.month;
+        }
+
         if (!dataMap[key]) {
-            dataMap[key] = { name: key };
+            dataMap[key] = { name: key, sortValue };
         }
         dataMap[key][item._id.status] = item.count;
     });
 
-    return Object.values(dataMap).sort((a, b) => {
-        const [monthA, yearA] = a.name.split('/').map(Number);
-        const [monthB, yearB] = b.name.split('/').map(Number);
-        if (yearA !== yearB) return yearA - yearB;
-        return monthA - monthB;
-    });
+    return Object.values(dataMap).sort((a, b) => a.sortValue - b.sortValue);
   };
 
-  const monthlyData = processMonthlyData();
+  const monthlyData = processStatsData(stats);
+  const modalCurrentData = processStatsData(modalStats);
+  const modalPrevData = processStatsData(comparisonStats);
 
   if (loading) return <div style={{ padding: '2rem' }}>Cargando panel...</div>;
 
@@ -108,7 +257,7 @@ const Dashboard: React.FC = () => {
               // Gráfico de Tendencia Mensual
               <div key="monthly" style={{ backgroundColor: 'white', padding: '1.5rem', borderRadius: '0.5rem', boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)' }}>
                   <h3 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#374151' }}>
-                      Tendencia Mensual de Reclamos
+                      Tendencia de Reclamos
                   </h3>
                   <div style={{ height: '300px' }}>
                       <ResponsiveContainer width="100%" height="100%">
@@ -123,7 +272,22 @@ const Dashboard: React.FC = () => {
                               <Bar dataKey={ClaimStatus.RESOLVED} stackId="a" fill="#10B981" name="Resuelto" />
                           </BarChart>
                       </ResponsiveContainer>
-                  </div>
+    </div>
+                  <button
+                    onClick={() => setIsModalOpen(true)}
+                    style={{
+                        marginTop: '1rem',
+                        backgroundColor: '#2563EB',
+                        color: 'white',
+                        padding: '0.5rem 1rem',
+                        borderRadius: '0.375rem',
+                        border: 'none',
+                        cursor: 'pointer',
+                        fontSize: '0.875rem'
+                    }}
+                  >
+                    Detalles
+                  </button>
               </div>,
               // Reclamos por Estado
               <div key="status" style={{ backgroundColor: 'white', padding: '1.5rem', borderRadius: '0.5rem', boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)' }}>
@@ -153,6 +317,21 @@ const Dashboard: React.FC = () => {
                           </PieChart>
                       </ResponsiveContainer>
                   </div>
+                  <button
+                    onClick={() => setIsStatusModalOpen(true)}
+                    style={{
+                        marginTop: '1rem',
+                        backgroundColor: '#2563EB',
+                        color: 'white',
+                        padding: '0.5rem 1rem',
+                        borderRadius: '0.375rem',
+                        border: 'none',
+                        cursor: 'pointer',
+                        fontSize: '0.875rem'
+                    }}
+                  >
+                    Detalles
+                  </button>
               </div>
           ]
       },
@@ -180,11 +359,26 @@ const Dashboard: React.FC = () => {
                           </BarChart>
                       </ResponsiveContainer>
                   </div>
+                  <button
+                    onClick={() => setIsTypeModalOpen(true)}
+                    style={{
+                        marginTop: '1rem',
+                        backgroundColor: '#2563EB',
+                        color: 'white',
+                        padding: '0.5rem 1rem',
+                        borderRadius: '0.375rem',
+                        border: 'none',
+                        cursor: 'pointer',
+                        fontSize: '0.875rem'
+                    }}
+                  >
+                    Detalles
+                  </button>
               </div>,
               // Average Resolution Time
               <div key="avgTime" style={{ backgroundColor: 'white', padding: '1.5rem', borderRadius: '0.5rem', boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)' }}>
                   <h3 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#374151' }}>
-                      Tiempo Promedio de Resolución por Tipo (Horas)
+                      Tiempo Promedio de Resolución (Horas)
                   </h3>
                   <div style={{ height: '300px' }}>
                       <ResponsiveContainer width="100%" height="100%">
@@ -200,26 +394,21 @@ const Dashboard: React.FC = () => {
                           </BarChart>
                       </ResponsiveContainer>
                   </div>
-              </div>,
-              // Tiempo Promedio de Resolución por Prioridad
-              <div key="avgTimePriority" style={{ backgroundColor: 'white', padding: '1.5rem', borderRadius: '0.5rem', boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)' }}>
-                  <h3 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#374151' }}>
-                      Tiempo Promedio de Resolución por Prioridad (Horas)
-                  </h3>
-                  <div style={{ height: '300px' }}>
-                      <ResponsiveContainer width="100%" height="100%">
-                          <BarChart
-                              data={stats?.avgResolutionTimeByPriority}
-                          >
-                              <CartesianGrid strokeDasharray="3 3" />
-                              <XAxis dataKey="priority" />
-                              <YAxis />
-                              <Tooltip />
-                              <Legend />
-                              <Bar dataKey="avgDurationHours" fill="#FF8042" name="Horas Promedio" />
-                          </BarChart>
-                      </ResponsiveContainer>
-                  </div>
+                  <button
+                    onClick={() => setIsAvgTimeModalOpen(true)}
+                    style={{
+                        marginTop: '1rem',
+                        backgroundColor: '#2563EB',
+                        color: 'white',
+                        padding: '0.5rem 1rem',
+                        borderRadius: '0.375rem',
+                        border: 'none',
+                        cursor: 'pointer',
+                        fontSize: '0.875rem'
+                    }}
+                  >
+                    Detalles
+                  </button>
               </div>
           ]
       },
@@ -254,6 +443,21 @@ const Dashboard: React.FC = () => {
                           </PieChart>
                       </ResponsiveContainer>
                   </div>
+                  <button
+                    onClick={() => setIsAreaModalOpen(true)}
+                    style={{
+                        marginTop: '1rem',
+                        backgroundColor: '#2563EB',
+                        color: 'white',
+                        padding: '0.5rem 1rem',
+                        borderRadius: '0.375rem',
+                        border: 'none',
+                        cursor: 'pointer',
+                        fontSize: '0.875rem'
+                    }}
+                  >
+                    Detalles
+                  </button>
               </div>,
               // Carga de Trabajo por Responsable
               <div key="assignee" style={{ backgroundColor: 'white', padding: '1.5rem', borderRadius: '0.5rem', boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)' }}>
@@ -276,6 +480,21 @@ const Dashboard: React.FC = () => {
                           </BarChart>
                       </ResponsiveContainer>
                   </div>
+                  <button
+                    onClick={() => setIsResponsibleModalOpen(true)}
+                    style={{
+                        marginTop: '1rem',
+                        backgroundColor: '#2563EB',
+                        color: 'white',
+                        padding: '0.5rem 1rem',
+                        borderRadius: '0.375rem',
+                        border: 'none',
+                        cursor: 'pointer',
+                        fontSize: '0.875rem'
+                    }}
+                  >
+                    Detalles
+                  </button>
               </div>
           ]
       },
@@ -285,7 +504,7 @@ const Dashboard: React.FC = () => {
               // Top 5 Clientes
               <div key="topClients" style={{ backgroundColor: 'white', padding: '1.5rem', borderRadius: '0.5rem', boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)' }}>
                   <h3 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#374151' }}>
-                      Top 5 Clientes con Más Reclamos
+                      Clientes con más reclamos
                   </h3>
                   <div style={{ height: '300px' }}>
                       <ResponsiveContainer width="100%" height="100%">
@@ -303,11 +522,26 @@ const Dashboard: React.FC = () => {
                           </BarChart>
                       </ResponsiveContainer>
                   </div>
+                  <button
+                    onClick={() => setIsTopClientsModalOpen(true)}
+                    style={{
+                        marginTop: '1rem',
+                        backgroundColor: '#2563EB',
+                        color: 'white',
+                        padding: '0.5rem 1rem',
+                        borderRadius: '0.375rem',
+                        border: 'none',
+                        cursor: 'pointer',
+                        fontSize: '0.875rem'
+                    }}
+                  >
+                    Detalles
+                  </button>
               </div>,
               // Creados vs Resueltos
               <div key="createdVsResolved" style={{ backgroundColor: 'white', padding: '1.5rem', borderRadius: '0.5rem', boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)' }}>
                   <h3 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#374151' }}>
-                      Reclamos Creados vs Resueltos (Últimos 30 Días)
+                      Reclamos Creados vs Resueltos
                   </h3>
                   <div style={{ height: '300px' }}>
                       <ResponsiveContainer width="100%" height="100%">
@@ -324,6 +558,21 @@ const Dashboard: React.FC = () => {
                           </LineChart>
                       </ResponsiveContainer>
                   </div>
+                  <button
+                    onClick={() => setIsCreatedVsResolvedModalOpen(true)}
+                    style={{
+                        marginTop: '1rem',
+                        backgroundColor: '#2563EB',
+                        color: 'white',
+                        padding: '0.5rem 1rem',
+                        borderRadius: '0.375rem',
+                        border: 'none',
+                        cursor: 'pointer',
+                        fontSize: '0.875rem'
+                    }}
+                  >
+                    Detalles
+                  </button>
               </div>
           ]
       }
@@ -462,6 +711,1669 @@ const Dashboard: React.FC = () => {
         </div>
       )}
 
+      {isModalOpen && (
+        <div style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            width: '100%',
+            height: '100%',
+            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            zIndex: 1000
+        }}>
+            <div style={{
+                backgroundColor: 'white',
+                padding: '2rem',
+                borderRadius: '0.5rem',
+                width: '95%',
+                maxWidth: '1400px',
+                maxHeight: '90vh',
+                overflowY: 'auto',
+                position: 'relative',
+                display: 'flex',
+                flexDirection: 'column'
+            }}>
+                <button
+                    onClick={() => setIsModalOpen(false)}
+                    style={{
+                        position: 'absolute',
+                        top: '1rem',
+                        right: '1rem',
+                        backgroundColor: 'transparent',
+                        border: 'none',
+                        fontSize: '1.5rem',
+                        cursor: 'pointer',
+                        color: '#6B7280',
+                        zIndex: 10
+                    }}
+                >
+                    &times;
+                </button>
+                
+                {/* Barra de Filtros */}
+                <div style={{ display: 'flex', gap: '1rem', marginBottom: '2rem', flexWrap: 'wrap', padding: '1.5rem', backgroundColor: '#FFFFFF', borderRadius: '0.5rem', border: '1px solid #E5E7EB', alignItems: 'flex-end', boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)' }}>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Desde</label>
+                        <input type="date" value={filterStartDate} onChange={e => setFilterStartDate(e.target.value)} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none', colorScheme: 'light' }} />
+                    </div>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Hasta</label>
+                        <input type="date" value={filterEndDate} onChange={e => setFilterEndDate(e.target.value)} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none', colorScheme: 'light' }} />
+                    </div>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Tipo Reclamo</label>
+                        <select value={filterType} onChange={e => setFilterType(e.target.value as ClaimType)} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none' }}>
+                            <option value="">Todos</option>
+                            {Object.values(ClaimType).map(t => <option key={t} value={t}>{t}</option>)}
+                        </select>
+                    </div>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Área</label>
+                        <select value={filterArea} onChange={e => setFilterArea(e.target.value)} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none' }}>
+                            <option value="">Todas</option>
+                            {areas.map(a => <option key={a._id} value={a._id}>{a.name}</option>)}
+                        </select>
+                    </div>
+                    <div style={{ height: '62px', display: 'flex', alignItems: 'flex-end', gap: '0.5rem' }}>
+                        <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer', color: '#374151', fontWeight: '500', fontSize: '0.875rem', padding: '0.5rem', backgroundColor: 'white', border: '1px solid #D1D5DB', borderRadius: '0.375rem', height: '38px', boxSizing: 'border-box' }}>
+                            <input 
+                                type="checkbox" 
+                                checked={isStacked} 
+                                onChange={e => setIsStacked(e.target.checked)} 
+                                style={{ marginRight: '0.5rem', width: '1rem', height: '1rem', cursor: 'pointer' }} 
+                            />
+                            Apilar
+                        </label>
+                        <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer', color: '#374151', fontWeight: '500', fontSize: '0.875rem', padding: '0.5rem', backgroundColor: 'white', border: '1px solid #D1D5DB', borderRadius: '0.375rem', height: '38px', boxSizing: 'border-box' }}>
+                            <input 
+                                type="checkbox" 
+                                checked={isHorizontal} 
+                                onChange={e => setIsHorizontal(e.target.checked)} 
+                                style={{ marginRight: '0.5rem', width: '1rem', height: '1rem', cursor: 'pointer' }} 
+                            />
+                            Horizontal
+                        </label>
+                    </div>
+                    <div>
+                        <button 
+                            onClick={() => {
+                                setFilterStartDate(getFirstDayOfCurrentMonth());
+                                setFilterEndDate(getLastDayOfCurrentMonth());
+                                setFilterType('');
+                                setFilterArea('');
+                                setIsStacked(false);
+                                setIsHorizontal(false);
+                            }}
+                            style={{ 
+                                padding: '0.5rem 1rem', 
+                                borderRadius: '0.375rem', 
+                                border: '1px solid #D1D5DB', 
+                                backgroundColor: '#F3F4F6', 
+                                color: '#374151', 
+                                cursor: 'pointer',
+                                fontWeight: '500',
+                                height: '38px' // Alineación visual con los inputs
+                            }}
+                        >
+                            Limpiar Filtros
+                        </button>
+                    </div>
+                </div>
+
+                {loadingModal ? (
+                    <div style={{ padding: '2rem', textAlign: 'center' }}>Cargando datos...</div>
+                ) : (
+                    <div style={{ display: 'grid', gridTemplateColumns: comparisonStats ? '1fr 1fr' : '1fr', gap: '2rem' }}>
+                        
+                        {/* Gráfico Comparativo (Anterior) */}
+                        {comparisonStats && (
+                            <div style={{ border: '1px solid #E5E7EB', borderRadius: '0.5rem', padding: '1rem' }}>
+                                <h4 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#6B7280' }}>
+                                    Periodo Anterior {comparisonDates ? `(${comparisonDates.start} - ${comparisonDates.end})` : ''}
+                                </h4>
+                                <div style={{ height: '400px' }}>
+                                    <ResponsiveContainer width="100%" height="100%">
+                                        <BarChart 
+                                            layout={isHorizontal ? "vertical" : "horizontal"}
+                                            data={modalPrevData} 
+                                            margin={{ top: 20, right: 30, left: 20, bottom: 5 }} 
+                                            barGap={0} 
+                                            barCategoryGap="20%"
+                                        >
+                                            <CartesianGrid strokeDasharray="3 3" />
+                                            {isHorizontal ? (
+                                                <>
+                                                    <XAxis type="number" />
+                                                    <YAxis dataKey="name" type="category" width={100} />
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <XAxis dataKey="name" />
+                                                    <YAxis />
+                                                </>
+                                            )}
+                                            <Tooltip />
+                                            <Legend />
+                                            <Bar dataKey={ClaimStatus.PENDING} stackId={isStacked ? "a" : undefined} fill="#93C5FD" name="Pendiente" />
+                                            <Bar dataKey={ClaimStatus.IN_PROCESS} stackId={isStacked ? "a" : undefined} fill="#FCD34D" name="En Proceso" />
+                                            <Bar dataKey={ClaimStatus.RESOLVED} stackId={isStacked ? "a" : undefined} fill="#6EE7B7" name="Resuelto" />
+                                        </BarChart>
+                                    </ResponsiveContainer>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Gráfico Actual */}
+                        <div style={{ border: '1px solid #E5E7EB', borderRadius: '0.5rem', padding: '1rem' }}>
+                            <h4 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#374151' }}>
+                                Periodo Seleccionado {filterStartDate && filterEndDate ? `(${filterStartDate} - ${filterEndDate})` : ''}
+                            </h4>
+                            <div style={{ height: '400px' }}>
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <BarChart 
+                                        layout={isHorizontal ? "vertical" : "horizontal"}
+                                        data={modalCurrentData} 
+                                        margin={{ top: 20, right: 30, left: 20, bottom: 5 }} 
+                                        barGap={0} 
+                                        barCategoryGap="20%"
+                                    >
+                                        <CartesianGrid strokeDasharray="3 3" />
+                                        {isHorizontal ? (
+                                            <>
+                                                <XAxis type="number" />
+                                                <YAxis dataKey="name" type="category" width={100} />
+                                            </>
+                                        ) : (
+                                            <>
+                                                <XAxis dataKey="name" />
+                                                <YAxis />
+                                            </>
+                                        )}
+                                        <Tooltip />
+                                        <Legend />
+                                        <Bar dataKey={ClaimStatus.PENDING} stackId={isStacked ? "a" : undefined} fill="#3B82F6" name="Pendiente" />
+                                         <Bar dataKey={ClaimStatus.IN_PROCESS} stackId={isStacked ? "a" : undefined} fill="#F59E0B" name="En Proceso" />
+                                         <Bar dataKey={ClaimStatus.RESOLVED} stackId={isStacked ? "a" : undefined} fill="#10B981" name="Resuelto" />
+                                     </BarChart>
+                                </ResponsiveContainer>
+                            </div>
+                        </div>
+
+                    </div>
+                )}
+            </div>
+        </div>
+      )}
+
+      {isStatusModalOpen && (
+        <div style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            width: '100%',
+            height: '100%',
+            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            zIndex: 1000
+        }}>
+            <div style={{
+                backgroundColor: 'white',
+                padding: '2rem',
+                borderRadius: '0.5rem',
+                width: '95%',
+                maxWidth: '1400px',
+                maxHeight: '90vh',
+                overflowY: 'auto',
+                position: 'relative',
+                display: 'flex',
+                flexDirection: 'column'
+            }}>
+                <button
+                    onClick={() => setIsStatusModalOpen(false)}
+                    style={{
+                        position: 'absolute',
+                        top: '1rem',
+                        right: '1rem',
+                        backgroundColor: 'transparent',
+                        border: 'none',
+                        fontSize: '1.5rem',
+                        cursor: 'pointer',
+                        color: '#6B7280',
+                        zIndex: 10
+                    }}
+                >
+                    &times;
+                </button>
+                
+                {/* Barra de Filtros (Reutilizada) */}
+                <div style={{ display: 'flex', gap: '1rem', marginBottom: '2rem', flexWrap: 'wrap', padding: '1.5rem', backgroundColor: '#FFFFFF', borderRadius: '0.5rem', border: '1px solid #E5E7EB', alignItems: 'flex-end', boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)' }}>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Desde</label>
+                        <input type="date" value={filterStartDate} onChange={e => setFilterStartDate(e.target.value)} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none', colorScheme: 'light' }} />
+                    </div>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Hasta</label>
+                        <input type="date" value={filterEndDate} onChange={e => setFilterEndDate(e.target.value)} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none', colorScheme: 'light' }} />
+                    </div>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Tipo Reclamo</label>
+                        <select value={filterType} onChange={e => setFilterType(e.target.value as ClaimType)} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none' }}>
+                            <option value="">Todos</option>
+                            {Object.values(ClaimType).map(t => <option key={t} value={t}>{t}</option>)}
+                        </select>
+                    </div>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Área</label>
+                        <select value={filterArea} onChange={e => setFilterArea(e.target.value)} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none' }}>
+                            <option value="">Todas</option>
+                            {areas.map(a => <option key={a._id} value={a._id}>{a.name}</option>)}
+                        </select>
+                    </div>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Tipo Gráfico</label>
+                        <select value={statusChartType} onChange={e => setStatusChartType(e.target.value as 'pie' | 'bar' | 'area')} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none' }}>
+                            <option value="pie">Gráfico de Torta</option>
+                            <option value="bar">Gráfico de Barras</option>
+                            <option value="area">Gráfico de Área</option>
+                        </select>
+                    </div>
+                    <div>
+                        <button 
+                            onClick={() => {
+                                setFilterStartDate(getFirstDayOfCurrentMonth());
+                                setFilterEndDate(getLastDayOfCurrentMonth());
+                                setFilterType('');
+                                setFilterArea('');
+                                setStatusChartType('pie');
+                            }}
+                            style={{ 
+                                padding: '0.5rem 1rem', 
+                                borderRadius: '0.375rem', 
+                                border: '1px solid #D1D5DB', 
+                                backgroundColor: '#F3F4F6', 
+                                color: '#374151', 
+                                cursor: 'pointer',
+                                fontWeight: '500',
+                                height: '38px'
+                            }}
+                        >
+                            Limpiar Filtros
+                        </button>
+                    </div>
+                </div>
+
+                {loadingModal ? (
+                    <div style={{ padding: '2rem', textAlign: 'center' }}>Cargando datos...</div>
+                ) : (
+                    <div style={{ display: 'grid', gridTemplateColumns: comparisonStats ? '1fr 1fr' : '1fr', gap: '2rem' }}>
+                        
+                        {/* Gráfico Comparativo (Anterior) */}
+                        {comparisonStats && (
+                            <div style={{ border: '1px solid #E5E7EB', borderRadius: '0.5rem', padding: '1rem' }}>
+                                <h4 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#6B7280' }}>
+                                    Periodo Anterior {comparisonDates ? `(${comparisonDates.start} - ${comparisonDates.end})` : ''}
+                                </h4>
+                                <div style={{ height: '400px' }}>
+                                    <ResponsiveContainer width="100%" height="100%">
+                                        {statusChartType === 'pie' ? (
+                                            <PieChart>
+                                                <Pie
+                                                    data={comparisonStats.statsByStatus}
+                                                    cx="50%"
+                                                    cy="50%"
+                                                    labelLine={false}
+                                                    label={({ name, percent }: { name?: string | number; percent?: number }) => `${name ?? ''} ${(percent ? percent * 100 : 0).toFixed(0)}%`}
+                                                    outerRadius={120}
+                                                    fill="#8884d8"
+                                                    dataKey="count"
+                                                    nameKey="_id"
+                                                >
+                                                    {comparisonStats.statsByStatus.map((entry, index) => (
+                                                        <Cell key={`cell-${index}`} fill={getStatusColor(entry._id)} />
+                                                    ))}
+                                                </Pie>
+                                                <Tooltip />
+                                                <Legend />
+                                            </PieChart>
+                                        ) : statusChartType === 'bar' ? (
+                                            <BarChart data={comparisonStats.statsByStatus} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+                                                <CartesianGrid strokeDasharray="3 3" />
+                                                <XAxis dataKey="_id" tickFormatter={getStatusLabel} />
+                                                <YAxis />
+                                                <Tooltip />
+                                                <Legend />
+                                                <Bar dataKey="count" name="Cantidad">
+                                                    {comparisonStats.statsByStatus.map((entry, index) => (
+                                                        <Cell key={`cell-${index}`} fill={getStatusColor(entry._id)} />
+                                                    ))}
+                                                </Bar>
+                                            </BarChart>
+                                        ) : (
+                                            <AreaChart data={comparisonStats.statsByStatus} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+                                                <CartesianGrid strokeDasharray="3 3" />
+                                                <XAxis dataKey="_id" tickFormatter={getStatusLabel} />
+                                                <YAxis />
+                                                <Tooltip />
+                                                <Legend />
+                                                <RechartsArea type="monotone" dataKey="count" stroke="#8884d8" fill="#8884d8" name="Cantidad" />
+                                            </AreaChart>
+                                        )}
+                                    </ResponsiveContainer>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Gráfico Actual */}
+                        <div style={{ border: '1px solid #E5E7EB', borderRadius: '0.5rem', padding: '1rem' }}>
+                            <h4 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#374151' }}>
+                                Periodo Seleccionado {filterStartDate && filterEndDate ? `(${filterStartDate} - ${filterEndDate})` : ''}
+                            </h4>
+                            <div style={{ height: '400px' }}>
+                                <ResponsiveContainer width="100%" height="100%">
+                                    {statusChartType === 'pie' ? (
+                                        <PieChart>
+                                            <Pie
+                                                data={modalStats?.statsByStatus}
+                                                cx="50%"
+                                                cy="50%"
+                                                labelLine={false}
+                                                label={({ name, percent }: { name?: string | number; percent?: number }) => `${name ?? ''} ${(percent ? percent * 100 : 0).toFixed(0)}%`}
+                                                outerRadius={120}
+                                                fill="#8884d8"
+                                                dataKey="count"
+                                                nameKey="_id"
+                                            >
+                                                {modalStats?.statsByStatus.map((entry, index) => (
+                                                    <Cell key={`cell-${index}`} fill={getStatusColor(entry._id)} />
+                                                ))}
+                                            </Pie>
+                                            <Tooltip />
+                                            <Legend />
+                                        </PieChart>
+                                    ) : statusChartType === 'bar' ? (
+                                        <BarChart data={modalStats?.statsByStatus} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+                                            <CartesianGrid strokeDasharray="3 3" />
+                                            <XAxis dataKey="_id" tickFormatter={getStatusLabel} />
+                                            <YAxis />
+                                            <Tooltip />
+                                            <Legend />
+                                            <Bar dataKey="count" name="Cantidad">
+                                                {modalStats?.statsByStatus.map((entry, index) => (
+                                                    <Cell key={`cell-${index}`} fill={getStatusColor(entry._id)} />
+                                                ))}
+                                            </Bar>
+                                        </BarChart>
+                                    ) : (
+                                        <AreaChart data={modalStats?.statsByStatus} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+                                            <CartesianGrid strokeDasharray="3 3" />
+                                            <XAxis dataKey="_id" tickFormatter={getStatusLabel} />
+                                            <YAxis />
+                                            <Tooltip />
+                                            <Legend />
+                                            <RechartsArea type="monotone" dataKey="count" stroke="#8884d8" fill="#8884d8" name="Cantidad" />
+                                        </AreaChart>
+                                    )}
+                                </ResponsiveContainer>
+                            </div>
+                        </div>
+
+                    </div>
+                )}
+            </div>
+        </div>
+      )}
+
+      {isTypeModalOpen && (
+        <div style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            width: '100%',
+            height: '100%',
+            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            zIndex: 1000
+        }}>
+            <div style={{
+                backgroundColor: 'white',
+                padding: '2rem',
+                borderRadius: '0.5rem',
+                width: '95%',
+                maxWidth: '1400px',
+                maxHeight: '90vh',
+                overflowY: 'auto',
+                position: 'relative',
+                display: 'flex',
+                flexDirection: 'column'
+            }}>
+                <button
+                    onClick={() => setIsTypeModalOpen(false)}
+                    style={{
+                        position: 'absolute',
+                        top: '1rem',
+                        right: '1rem',
+                        backgroundColor: 'transparent',
+                        border: 'none',
+                        fontSize: '1.5rem',
+                        cursor: 'pointer',
+                        color: '#6B7280',
+                        zIndex: 10
+                    }}
+                >
+                    &times;
+                </button>
+                
+                {/* Barra de Filtros (Reutilizada) */}
+                <div style={{ display: 'flex', gap: '1rem', marginBottom: '2rem', flexWrap: 'wrap', padding: '1.5rem', backgroundColor: '#FFFFFF', borderRadius: '0.5rem', border: '1px solid #E5E7EB', alignItems: 'flex-end', boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)' }}>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Desde</label>
+                        <input type="date" value={filterStartDate} onChange={e => setFilterStartDate(e.target.value)} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none', colorScheme: 'light' }} />
+                    </div>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Hasta</label>
+                        <input type="date" value={filterEndDate} onChange={e => setFilterEndDate(e.target.value)} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none', colorScheme: 'light' }} />
+                    </div>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Tipo Reclamo</label>
+                        <select value={filterType} onChange={e => setFilterType(e.target.value as ClaimType)} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none' }}>
+                            <option value="">Todos</option>
+                            {Object.values(ClaimType).map(t => <option key={t} value={t}>{t}</option>)}
+                        </select>
+                    </div>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Área</label>
+                        <select value={filterArea} onChange={e => setFilterArea(e.target.value)} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none' }}>
+                            <option value="">Todas</option>
+                            {areas.map(a => <option key={a._id} value={a._id}>{a.name}</option>)}
+                        </select>
+                    </div>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Tipo Gráfico</label>
+                        <select value={typeChartType} onChange={e => setTypeChartType(e.target.value as 'bar' | 'pie' | 'area')} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none' }}>
+                            <option value="bar">Gráfico de Barras</option>
+                            <option value="pie">Gráfico de Torta</option>
+                            <option value="area">Gráfico de Área</option>
+                        </select>
+                    </div>
+                    <div>
+                        <button 
+                            onClick={() => {
+                                setFilterStartDate(getFirstDayOfCurrentMonth());
+                                setFilterEndDate(getLastDayOfCurrentMonth());
+                                setFilterType('');
+                                setFilterArea('');
+                                setTypeChartType('bar');
+                            }}
+                            style={{ 
+                                padding: '0.5rem 1rem', 
+                                borderRadius: '0.375rem', 
+                                border: '1px solid #D1D5DB', 
+                                backgroundColor: '#F3F4F6', 
+                                color: '#374151', 
+                                cursor: 'pointer',
+                                fontWeight: '500',
+                                height: '38px'
+                            }}
+                        >
+                            Limpiar Filtros
+                        </button>
+                    </div>
+                </div>
+
+                {loadingModal ? (
+                    <div style={{ padding: '2rem', textAlign: 'center' }}>Cargando datos...</div>
+                ) : (
+                    <div style={{ display: 'grid', gridTemplateColumns: comparisonStats ? '1fr 1fr' : '1fr', gap: '2rem' }}>
+                        
+                        {/* Gráfico Comparativo (Anterior) */}
+                        {comparisonStats && (
+                            <div style={{ border: '1px solid #E5E7EB', borderRadius: '0.5rem', padding: '1rem' }}>
+                                <h4 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#6B7280' }}>
+                                    Periodo Anterior {comparisonDates ? `(${comparisonDates.start} - ${comparisonDates.end})` : ''}
+                                </h4>
+                                <div style={{ height: '400px' }}>
+                                    <ResponsiveContainer width="100%" height="100%">
+                                        {typeChartType === 'pie' ? (
+                                            <PieChart>
+                                                <Pie
+                                                    data={comparisonStats.statsByType}
+                                                    cx="50%"
+                                                    cy="50%"
+                                                    labelLine={false}
+                                                    label={({ name, percent }: { name?: string | number; percent?: number }) => `${name ?? ''} ${(percent ? percent * 100 : 0).toFixed(0)}%`}
+                                                    outerRadius={120}
+                                                    fill="#8884d8"
+                                                    dataKey="count"
+                                                    nameKey="_id"
+                                                >
+                                                    {comparisonStats.statsByType.map((entry, index) => (
+                                                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                                    ))}
+                                                </Pie>
+                                                <Tooltip />
+                                                <Legend />
+                                            </PieChart>
+                                        ) : typeChartType === 'bar' ? (
+                                            <BarChart data={comparisonStats.statsByType} layout="vertical" margin={{ top: 20, right: 30, left: 40, bottom: 5 }}>
+                                                <CartesianGrid strokeDasharray="3 3" />
+                                                <XAxis type="number" />
+                                                <YAxis dataKey="_id" type="category" width={100} />
+                                                <Tooltip />
+                                                <Legend />
+                                                <Bar dataKey="count" name="Cantidad" fill="#8884d8">
+                                                     {comparisonStats.statsByType.map((entry, index) => (
+                                                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                                    ))}
+                                                </Bar>
+                                            </BarChart>
+                                        ) : (
+                                            <AreaChart data={comparisonStats.statsByType} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+                                                <CartesianGrid strokeDasharray="3 3" />
+                                                <XAxis dataKey="_id" />
+                                                <YAxis />
+                                                <Tooltip />
+                                                <Legend />
+                                                <RechartsArea type="monotone" dataKey="count" stroke="#8884d8" fill="#8884d8" name="Cantidad" />
+                                            </AreaChart>
+                                        )}
+                                    </ResponsiveContainer>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Gráfico Actual */}
+                        <div style={{ border: '1px solid #E5E7EB', borderRadius: '0.5rem', padding: '1rem' }}>
+                            <h4 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#374151' }}>
+                                Periodo Seleccionado {filterStartDate && filterEndDate ? `(${filterStartDate} - ${filterEndDate})` : ''}
+                            </h4>
+                            <div style={{ height: '400px' }}>
+                                <ResponsiveContainer width="100%" height="100%">
+                                    {typeChartType === 'pie' ? (
+                                        <PieChart>
+                                            <Pie
+                                                data={modalStats?.statsByType}
+                                                cx="50%"
+                                                cy="50%"
+                                                labelLine={false}
+                                                label={({ name, percent }: { name?: string | number; percent?: number }) => `${name ?? ''} ${(percent ? percent * 100 : 0).toFixed(0)}%`}
+                                                outerRadius={120}
+                                                fill="#8884d8"
+                                                dataKey="count"
+                                                nameKey="_id"
+                                            >
+                                                {modalStats?.statsByType.map((entry, index) => (
+                                                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                                ))}
+                                            </Pie>
+                                            <Tooltip />
+                                            <Legend />
+                                        </PieChart>
+                                    ) : typeChartType === 'bar' ? (
+                                        <BarChart data={modalStats?.statsByType} layout="vertical" margin={{ top: 20, right: 30, left: 40, bottom: 5 }}>
+                                            <CartesianGrid strokeDasharray="3 3" />
+                                            <XAxis type="number" />
+                                            <YAxis dataKey="_id" type="category" width={100} />
+                                            <Tooltip />
+                                            <Legend />
+                                            <Bar dataKey="count" name="Cantidad" fill="#8884d8">
+                                                {modalStats?.statsByType.map((entry, index) => (
+                                                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                                ))}
+                                            </Bar>
+                                        </BarChart>
+                                    ) : (
+                                        <AreaChart data={modalStats?.statsByType} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+                                            <CartesianGrid strokeDasharray="3 3" />
+                                            <XAxis dataKey="_id" />
+                                            <YAxis />
+                                            <Tooltip />
+                                            <Legend />
+                                            <RechartsArea type="monotone" dataKey="count" stroke="#8884d8" fill="#8884d8" name="Cantidad" />
+                                        </AreaChart>
+                                    )}
+                                </ResponsiveContainer>
+                            </div>
+                        </div>
+
+                    </div>
+                )}
+            </div>
+        </div>
+      )}
+      
+      {/* Modal para Tiempo Promedio de Resolución */}
+      {isAvgTimeModalOpen && (
+        <div style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            width: '100%',
+            height: '100%',
+            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            zIndex: 1000
+        }}>
+            <div style={{
+                backgroundColor: 'white',
+                padding: '2rem',
+                borderRadius: '0.5rem',
+                width: '90%',
+                maxWidth: '1200px',
+                maxHeight: '90vh',
+                overflowY: 'auto',
+                position: 'relative',
+                display: 'flex',
+                flexDirection: 'column'
+            }}>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', marginBottom: '2rem' }}>
+                    <button 
+                        onClick={() => {
+                            setIsAvgTimeModalOpen(false);
+                            setFilterStartDate('');
+                            setFilterEndDate('');
+                            setFilterType('');
+                            setFilterArea('');
+                            setAvgTimeChartType('bar');
+                            setAvgTimeGroupBy('type');
+                        }}
+                        style={{ fontSize: '1.5rem', color: '#6B7280', border: 'none', background: 'none', cursor: 'pointer' }}
+                    >
+                        ✕
+                    </button>
+                </div>
+
+                {/* Filtros Modal */}
+                <div style={{ display: 'flex', gap: '1rem', marginBottom: '2rem', flexWrap: 'wrap', padding: '1.5rem', backgroundColor: '#FFFFFF', borderRadius: '0.5rem', border: '1px solid #E5E7EB', alignItems: 'flex-end', boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)' }}>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Desde</label>
+                        <input type="date" value={filterStartDate} onChange={e => setFilterStartDate(e.target.value)} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none', colorScheme: 'light' }} />
+                    </div>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Hasta</label>
+                        <input type="date" value={filterEndDate} onChange={e => setFilterEndDate(e.target.value)} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none', colorScheme: 'light' }} />
+                    </div>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Tipo Reclamo</label>
+                        <select value={filterType} onChange={e => setFilterType(e.target.value as ClaimType)} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none' }}>
+                            <option value="">Todos</option>
+                            {Object.values(ClaimType).map(t => <option key={t} value={t}>{t}</option>)}
+                        </select>
+                    </div>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Área</label>
+                        <select value={filterArea} onChange={e => setFilterArea(e.target.value)} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none' }}>
+                            <option value="">Todas</option>
+                            {areas.map(a => <option key={a._id} value={a._id}>{a.name}</option>)}
+                        </select>
+                    </div>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Agrupar por</label>
+                        <select value={avgTimeGroupBy} onChange={e => setAvgTimeGroupBy(e.target.value as 'type' | 'priority')} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none' }}>
+                            <option value="type">Tipo</option>
+                            <option value="priority">Prioridad</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Tipo Gráfico</label>
+                        <select value={avgTimeChartType} onChange={e => setAvgTimeChartType(e.target.value as 'bar' | 'area')} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none' }}>
+                            <option value="bar">Gráfico de Barras</option>
+                            <option value="area">Gráfico de Área</option>
+                        </select>
+                    </div>
+                    <div>
+                        <button 
+                            onClick={() => {
+                                setFilterStartDate(getFirstDayOfCurrentMonth());
+                                setFilterEndDate(getLastDayOfCurrentMonth());
+                                setFilterType('');
+                                setFilterArea('');
+                                setAvgTimeChartType('bar');
+                                setAvgTimeGroupBy('type');
+                            }}
+                            style={{ 
+                                padding: '0.5rem 1rem', 
+                                borderRadius: '0.375rem', 
+                                border: '1px solid #D1D5DB', 
+                                backgroundColor: '#F3F4F6', 
+                                color: '#374151', 
+                                cursor: 'pointer',
+                                fontWeight: '500',
+                                height: '38px'
+                            }}
+                        >
+                            Limpiar Filtros
+                        </button>
+                    </div>
+                </div>
+
+                {loadingModal ? (
+                    <div style={{ display: 'flex', justifyContent: 'center', padding: '4rem' }}>
+                        <div style={{ fontSize: '1.125rem', color: '#4B5563' }}>Cargando datos...</div>
+                    </div>
+                ) : (
+                    <div style={{ display: 'grid', gridTemplateColumns: comparisonStats ? '1fr 1fr' : '1fr', gap: '2rem' }}>
+                        {comparisonStats && (
+                            <div>
+                                <h3 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#374151', textAlign: 'center' }}>
+                                    Periodo Anterior ({new Date(comparisonDates!.start).toLocaleDateString()} - {new Date(comparisonDates!.end).toLocaleDateString()})
+                                </h3>
+                                <div style={{ height: '400px', backgroundColor: '#F9FAFB', padding: '1rem', borderRadius: '0.5rem' }}>
+                                    <ResponsiveContainer width="100%" height="100%">
+                                        {avgTimeChartType === 'bar' ? (
+                                            <BarChart data={avgTimeGroupBy === 'type' ? comparisonStats.avgResolutionTime : comparisonStats.avgResolutionTimeByPriority}>
+                                                <CartesianGrid strokeDasharray="3 3" />
+                                                <XAxis dataKey={avgTimeGroupBy === 'type' ? 'type' : 'priority'} />
+                                                <YAxis />
+                                                <Tooltip />
+                                                <Legend />
+                                                <Bar dataKey="avgDurationHours" fill="#9CA3AF" name="Horas Promedio (Anterior)" />
+                                            </BarChart>
+                                        ) : (
+                                            <AreaChart data={avgTimeGroupBy === 'type' ? comparisonStats.avgResolutionTime : comparisonStats.avgResolutionTimeByPriority} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+                                                <CartesianGrid strokeDasharray="3 3" />
+                                                <XAxis dataKey={avgTimeGroupBy === 'type' ? 'type' : 'priority'} />
+                                                <YAxis />
+                                                <Tooltip />
+                                                <Legend />
+                                                <RechartsArea type="monotone" dataKey="avgDurationHours" stroke="#9CA3AF" fill="#E5E7EB" name="Horas Promedio (Anterior)" />
+                                            </AreaChart>
+                                        )}
+                                    </ResponsiveContainer>
+                                </div>
+                            </div>
+                        )}
+
+                        <div>
+                            <h3 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#374151', textAlign: 'center' }}>
+                                Periodo Actual {filterStartDate && filterEndDate ? `(${new Date(filterStartDate).toLocaleDateString()} - ${new Date(filterEndDate).toLocaleDateString()})` : ''}
+                            </h3>
+                            <div style={{ height: '400px', backgroundColor: '#F9FAFB', padding: '1rem', borderRadius: '0.5rem' }}>
+                                <ResponsiveContainer width="100%" height="100%">
+                                    {avgTimeChartType === 'bar' ? (
+                                        <BarChart data={avgTimeGroupBy === 'type' ? modalStats?.avgResolutionTime : modalStats?.avgResolutionTimeByPriority}>
+                                            <CartesianGrid strokeDasharray="3 3" />
+                                            <XAxis dataKey={avgTimeGroupBy === 'type' ? 'type' : 'priority'} />
+                                            <YAxis />
+                                            <Tooltip />
+                                            <Legend />
+                                            <Bar dataKey="avgDurationHours" fill="#82ca9d" name="Horas Promedio" />
+                                        </BarChart>
+                                    ) : (
+                                        <AreaChart data={avgTimeGroupBy === 'type' ? modalStats?.avgResolutionTime : modalStats?.avgResolutionTimeByPriority} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+                                            <CartesianGrid strokeDasharray="3 3" />
+                                            <XAxis dataKey={avgTimeGroupBy === 'type' ? 'type' : 'priority'} />
+                                            <YAxis />
+                                            <Tooltip />
+                                            <Legend />
+                                            <RechartsArea type="monotone" dataKey="avgDurationHours" stroke="#82ca9d" fill="#82ca9d" name="Horas Promedio" />
+                                        </AreaChart>
+                                    )}
+                                </ResponsiveContainer>
+                            </div>
+                        </div>
+
+                    </div>
+                )}
+            </div>
+        </div>
+      )}
+
+      {/* Modal para Carga por Área */}
+      {isAreaModalOpen && (
+        <div style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            width: '100%',
+            height: '100%',
+            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            zIndex: 1000
+        }}>
+            <div style={{
+                backgroundColor: 'white',
+                padding: '2rem',
+                borderRadius: '0.5rem',
+                width: '90%',
+                maxWidth: '1200px',
+                maxHeight: '90vh',
+                overflowY: 'auto',
+                position: 'relative',
+                display: 'flex',
+                flexDirection: 'column'
+            }}>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', marginBottom: '2rem' }}>
+                    <button  
+                        onClick={() => {
+                            setIsAreaModalOpen(false);
+                            setFilterStartDate('');
+                            setFilterEndDate('');
+                            setFilterType('');
+                            setFilterArea('');
+                            setAreaChartType('pie');
+                        }}
+                        style={{ fontSize: '1.5rem', color: '#6B7280', border: 'none', background: 'none', cursor: 'pointer' }}
+                    >
+                        ✕
+                    </button>
+                </div>
+
+                {/* Filtros Modal */}
+                <div style={{ display: 'flex', gap: '1rem', marginBottom: '2rem', flexWrap: 'wrap', padding: '1.5rem', backgroundColor: '#FFFFFF', borderRadius: '0.5rem', border: '1px solid #E5E7EB', alignItems: 'flex-end', boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)' }}>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Desde</label>
+                        <input type="date" value={filterStartDate} onChange={e => setFilterStartDate(e.target.value)} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none', colorScheme: 'light' }} />
+                    </div>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Hasta</label>
+                        <input type="date" value={filterEndDate} onChange={e => setFilterEndDate(e.target.value)} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none', colorScheme: 'light' }} />
+                    </div>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Tipo Reclamo</label>
+                        <select value={filterType} onChange={e => setFilterType(e.target.value as ClaimType)} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none' }}>
+                            <option value="">Todos</option>
+                            {Object.values(ClaimType).map(t => <option key={t} value={t}>{t}</option>)}
+                        </select>
+                    </div>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Área</label>
+                        <select value={filterArea} onChange={e => setFilterArea(e.target.value)} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none' }}>
+                            <option value="">Todas</option>
+                            {areas.map(a => <option key={a._id} value={a._id}>{a.name}</option>)}
+                        </select>
+                    </div>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Tipo Gráfico</label>
+                        <select value={areaChartType} onChange={e => setAreaChartType(e.target.value as 'pie' | 'bar')} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none' }}>
+                            <option value="pie">Gráfico de Torta</option>
+                            <option value="bar">Gráfico de Barras</option>
+                        </select>
+                    </div>
+                    <div>
+                        <button 
+                            onClick={() => {
+                                setFilterStartDate(getFirstDayOfCurrentMonth());
+                                setFilterEndDate(getLastDayOfCurrentMonth());
+                                setFilterType('');
+                                setFilterArea('');
+                                setAreaChartType('pie');
+                            }}
+                            style={{ 
+                                padding: '0.5rem 1rem', 
+                                borderRadius: '0.375rem', 
+                                border: '1px solid #D1D5DB', 
+                                backgroundColor: '#F3F4F6', 
+                                color: '#374151', 
+                                cursor: 'pointer',
+                                fontWeight: '500',
+                                height: '38px'
+                            }}
+                        >
+                            Limpiar Filtros
+                        </button>
+                    </div>
+                </div>
+
+                {loadingModal ? (
+                    <div style={{ display: 'flex', justifyContent: 'center', padding: '4rem' }}>
+                        <div style={{ fontSize: '1.125rem', color: '#4B5563' }}>Cargando datos...</div>
+                    </div>
+                ) : (
+                    <div style={{ display: 'grid', gridTemplateColumns: comparisonStats ? '1fr 1fr' : '1fr', gap: '2rem' }}>
+                        {comparisonStats && (
+                            <div>
+                                <h3 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#374151', textAlign: 'center' }}>
+                                    Periodo Anterior ({new Date(comparisonDates!.start).toLocaleDateString()} - {new Date(comparisonDates!.end).toLocaleDateString()})
+                                </h3>
+                                <div style={{ height: '400px', backgroundColor: '#F9FAFB', padding: '1rem', borderRadius: '0.5rem' }}>
+                                    <ResponsiveContainer width="100%" height="100%">
+                                        {areaChartType === 'pie' ? (
+                                            <PieChart>
+                                                <Pie
+                                                    data={comparisonStats.statsByArea}
+                                                    cx="50%"
+                                                    cy="50%"
+                                                    labelLine={false}
+                                                    label={({ name, percent }: { name?: string | number; percent?: number }) => `${name ?? ''} ${(percent ? percent * 100 : 0).toFixed(0)}%`}
+                                                    outerRadius={120}
+                                                    fill="#8884d8"
+                                                    dataKey="count"
+                                                    nameKey="_id"
+                                                >
+                                                    {comparisonStats.statsByArea.map((entry, index) => (
+                                                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                                    ))}
+                                                </Pie>
+                                                <Tooltip />
+                                                <Legend />
+                                            </PieChart>
+                                        ) : (
+                                            <BarChart data={comparisonStats.statsByArea} layout="vertical" margin={{ top: 20, right: 30, left: 40, bottom: 5 }}>
+                                                <CartesianGrid strokeDasharray="3 3" />
+                                                <XAxis type="number" />
+                                                <YAxis dataKey="_id" type="category" width={100} />
+                                                <Tooltip />
+                                                <Legend />
+                                                <Bar dataKey="count" name="Cantidad" fill="#9CA3AF">
+                                                     {comparisonStats.statsByArea.map((entry, index) => (
+                                                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                                    ))}
+                                                </Bar>
+                                            </BarChart>
+                                        )}
+                                    </ResponsiveContainer>
+                                </div>
+                            </div>
+                        )}
+
+                        <div>
+                            <h3 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#374151', textAlign: 'center' }}>
+                                Periodo Actual {filterStartDate && filterEndDate ? `(${new Date(filterStartDate).toLocaleDateString()} - ${new Date(filterEndDate).toLocaleDateString()})` : ''}
+                            </h3>
+                            <div style={{ height: '400px', backgroundColor: '#F9FAFB', padding: '1rem', borderRadius: '0.5rem' }}>
+                                <ResponsiveContainer width="100%" height="100%">
+                                    {areaChartType === 'pie' ? (
+                                        <PieChart>
+                                            <Pie
+                                                data={modalStats?.statsByArea}
+                                                cx="50%"
+                                                cy="50%"
+                                                labelLine={false}
+                                                label={({ name, percent }: { name?: string | number; percent?: number }) => `${name ?? ''} ${(percent ? percent * 100 : 0).toFixed(0)}%`}
+                                                outerRadius={120}
+                                                fill="#8884d8"
+                                                dataKey="count"
+                                                nameKey="_id"
+                                            >
+                                                {modalStats?.statsByArea.map((entry, index) => (
+                                                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                                ))}
+                                            </Pie>
+                                            <Tooltip />
+                                            <Legend />
+                                        </PieChart>
+                                    ) : (
+                                        <BarChart data={modalStats?.statsByArea} layout="vertical" margin={{ top: 20, right: 30, left: 40, bottom: 5 }}>
+                                            <CartesianGrid strokeDasharray="3 3" />
+                                            <XAxis type="number" />
+                                            <YAxis dataKey="_id" type="category" width={100} />
+                                            <Tooltip />
+                                            <Legend />
+                                            <Bar dataKey="count" name="Cantidad" fill="#8884d8">
+                                                 {modalStats?.statsByArea.map((entry, index) => (
+                                                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                                ))}
+                                            </Bar>
+                                        </BarChart>
+                                    )}
+                                </ResponsiveContainer>
+                            </div>
+                        </div>
+
+                    </div>
+                )}
+            </div>
+        </div>
+      )}
+
+      {/* Modal para Carga por Responsable */}
+      {isResponsibleModalOpen && (
+        <div style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            width: '100%',
+            height: '100%',
+            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            zIndex: 1000
+        }}>
+            <div style={{
+                backgroundColor: 'white',
+                padding: '2rem',
+                borderRadius: '0.5rem',
+                width: '90%',
+                maxWidth: '1200px',
+                maxHeight: '90vh',
+                overflowY: 'auto',
+                position: 'relative',
+                display: 'flex',
+                flexDirection: 'column'
+            }}>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', marginBottom: '2rem' }}>
+                    <button 
+                        onClick={() => {
+                            setIsResponsibleModalOpen(false);
+                            setFilterStartDate('');
+                            setFilterEndDate('');
+                            setFilterType('');
+                            setFilterArea('');
+                            setResponsibleChartType('bar');
+                            setResponsibleLimit(10);
+                            setResponsibleSort('desc');
+                        }}
+                        style={{ fontSize: '1.5rem', color: '#6B7280', border: 'none', background: 'none', cursor: 'pointer' }}
+                    >
+                        ✕
+                    </button>
+                </div>
+
+                {/* Filtros Modal */}
+                <div style={{ display: 'flex', gap: '1rem', marginBottom: '2rem', flexWrap: 'wrap', padding: '1.5rem', backgroundColor: '#FFFFFF', borderRadius: '0.5rem', border: '1px solid #E5E7EB', alignItems: 'flex-end', boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)' }}>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Desde</label>
+                        <input type="date" value={filterStartDate} onChange={e => setFilterStartDate(e.target.value)} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none', colorScheme: 'light' }} />
+                    </div>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Hasta</label>
+                        <input type="date" value={filterEndDate} onChange={e => setFilterEndDate(e.target.value)} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none', colorScheme: 'light' }} />
+                    </div>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Tipo Reclamo</label>
+                        <select value={filterType} onChange={e => setFilterType(e.target.value as ClaimType)} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none' }}>
+                            <option value="">Todos</option>
+                            {Object.values(ClaimType).map(t => <option key={t} value={t}>{t}</option>)}
+                        </select>
+                    </div>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Área</label>
+                        <select value={filterArea} onChange={e => setFilterArea(e.target.value)} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none' }}>
+                            <option value="">Todas</option>
+                            {areas.map(a => <option key={a._id} value={a._id}>{a.name}</option>)}
+                        </select>
+                    </div>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Límite</label>
+                        <input type="number" min="1" value={responsibleLimit} onChange={e => setResponsibleLimit(parseInt(e.target.value) || 10)} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none', width: '80px' }} />
+                    </div>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Orden</label>
+                        <select value={responsibleSort} onChange={e => setResponsibleSort(e.target.value as 'desc' | 'asc')} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none' }}>
+                            <option value="desc">Mayor a Menor</option>
+                            <option value="asc">Menor a Mayor</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Tipo Gráfico</label>
+                        <select value={responsibleChartType} onChange={e => setResponsibleChartType(e.target.value as 'bar' | 'pie')} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none' }}>
+                            <option value="bar">Gráfico de Barras</option>
+                            <option value="pie">Gráfico de Torta</option>
+                        </select>
+                    </div>
+                    <div>
+                        <button 
+                            onClick={() => {
+                                setFilterStartDate(getFirstDayOfCurrentMonth());
+                                setFilterEndDate(getLastDayOfCurrentMonth());
+                                setFilterType('');
+                                setFilterArea('');
+                                setResponsibleChartType('bar');
+                                setResponsibleLimit(10);
+                                setResponsibleSort('desc');
+                            }}
+                            style={{ 
+                                padding: '0.5rem 1rem', 
+                                borderRadius: '0.375rem', 
+                                border: '1px solid #D1D5DB', 
+                                backgroundColor: '#F3F4F6', 
+                                color: '#374151', 
+                                cursor: 'pointer',
+                                fontWeight: '500',
+                                height: '38px'
+                            }}
+                        >
+                            Limpiar Filtros
+                        </button>
+                    </div>
+                </div>
+
+                {loadingModal ? (
+                    <div style={{ display: 'flex', justifyContent: 'center', padding: '4rem' }}>
+                        <div style={{ fontSize: '1.125rem', color: '#4B5563' }}>Cargando datos...</div>
+                    </div>
+                ) : (
+                    <div style={{ display: 'grid', gridTemplateColumns: comparisonStats ? '1fr 1fr' : '1fr', gap: '2rem' }}>
+                        {comparisonStats && (
+                            <div>
+                                <h3 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#374151', textAlign: 'center' }}>
+                                    Periodo Anterior ({new Date(comparisonDates!.start).toLocaleDateString()} - {new Date(comparisonDates!.end).toLocaleDateString()})
+                                </h3>
+                                <div style={{ height: '400px', backgroundColor: '#F9FAFB', padding: '1rem', borderRadius: '0.5rem' }}>
+                                    <ResponsiveContainer width="100%" height="100%">
+                                        {responsibleChartType === 'pie' ? (
+                                            <PieChart>
+                                                <Pie
+                                                    data={(() => {
+                                                        const data = comparisonStats?.statsByAssignee || [];
+                                                        const sorted = [...data].sort((a, b) => responsibleSort === 'desc' ? b.count - a.count : a.count - b.count);
+                                                        return responsibleLimit > 0 ? sorted.slice(0, responsibleLimit) : sorted;
+                                                    })()}
+                                                    cx="50%"
+                                                    cy="50%"
+                                                    labelLine={false}
+                                                    label={({ name, percent }: { name?: string | number; percent?: number }) => `${name ?? ''} ${(percent ? percent * 100 : 0).toFixed(0)}%`}
+                                                    outerRadius={120}
+                                                    fill="#8884d8"
+                                                    dataKey="count"
+                                                    nameKey="_id"
+                                                >
+                                                    {(comparisonStats?.statsByAssignee || []).map((entry, index) => (
+                                                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                                    ))}
+                                                </Pie>
+                                                <Tooltip />
+                                                <Legend />
+                                            </PieChart>
+                                        ) : (
+                                            <BarChart 
+                                                layout="vertical"
+                                                data={(() => {
+                                                    const data = comparisonStats?.statsByAssignee || [];
+                                                    const sorted = [...data].sort((a, b) => responsibleSort === 'desc' ? b.count - a.count : a.count - b.count);
+                                                    return responsibleLimit > 0 ? sorted.slice(0, responsibleLimit) : sorted;
+                                                })()}
+                                                margin={{ top: 20, right: 30, left: 40, bottom: 5 }}
+                                            >
+                                                <CartesianGrid strokeDasharray="3 3" />
+                                                <XAxis type="number" />
+                                                <YAxis dataKey="_id" type="category" width={100} />
+                                                <Tooltip />
+                                                <Legend />
+                                                <Bar dataKey="count" name="Cantidad" fill="#9CA3AF">
+                                                     {(comparisonStats?.statsByAssignee || []).map((entry, index) => (
+                                                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                                    ))}
+                                                </Bar>
+                                            </BarChart>
+                                        )}
+                                    </ResponsiveContainer>
+                                </div>
+                            </div>
+                        )}
+
+                        <div>
+                            <h3 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#374151', textAlign: 'center' }}>
+                                Periodo Actual {filterStartDate && filterEndDate ? `(${new Date(filterStartDate).toLocaleDateString()} - ${new Date(filterEndDate).toLocaleDateString()})` : ''}
+                            </h3>
+                            <div style={{ height: '400px', backgroundColor: '#F9FAFB', padding: '1rem', borderRadius: '0.5rem' }}>
+                                <ResponsiveContainer width="100%" height="100%">
+                                    {responsibleChartType === 'pie' ? (
+                                        <PieChart>
+                                            <Pie
+                                                data={(() => {
+                                                    const data = modalStats?.statsByAssignee || [];
+                                                    const sorted = [...data].sort((a, b) => responsibleSort === 'desc' ? b.count - a.count : a.count - b.count);
+                                                    return responsibleLimit > 0 ? sorted.slice(0, responsibleLimit) : sorted;
+                                                })()}
+                                                cx="50%"
+                                                cy="50%"
+                                                labelLine={false}
+                                                label={({ name, percent }: { name?: string | number; percent?: number }) => `${name ?? ''} ${(percent ? percent * 100 : 0).toFixed(0)}%`}
+                                                outerRadius={120}
+                                                fill="#8884d8"
+                                                dataKey="count"
+                                                nameKey="_id"
+                                            >
+                                                {(modalStats?.statsByAssignee || []).map((entry, index) => (
+                                                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                                ))}
+                                            </Pie>
+                                            <Tooltip />
+                                            <Legend />
+                                        </PieChart>
+                                    ) : (
+                                        <BarChart 
+                                            layout="vertical"
+                                            data={(() => {
+                                                const data = modalStats?.statsByAssignee || [];
+                                                const sorted = [...data].sort((a, b) => responsibleSort === 'desc' ? b.count - a.count : a.count - b.count);
+                                                return responsibleLimit > 0 ? sorted.slice(0, responsibleLimit) : sorted;
+                                            })()}
+                                            margin={{ top: 20, right: 30, left: 40, bottom: 5 }}
+                                        >
+                                            <CartesianGrid strokeDasharray="3 3" />
+                                            <XAxis type="number" />
+                                            <YAxis dataKey="_id" type="category" width={100} />
+                                            <Tooltip />
+                                            <Legend />
+                                            <Bar dataKey="count" name="Cantidad" fill="#8884d8">
+                                                 {(modalStats?.statsByAssignee || []).map((entry, index) => (
+                                                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                                ))}
+                                            </Bar>
+                                        </BarChart>
+                                    )}
+                                </ResponsiveContainer>
+                            </div>
+                        </div>
+
+                    </div>
+                )}
+            </div>
+        </div>
+      )}
+
+      {/* Modal para Top Clientes */}
+      {isTopClientsModalOpen && (
+        <div style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            width: '100%',
+            height: '100%',
+            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            zIndex: 1000
+        }}>
+            <div style={{
+                backgroundColor: 'white',
+                padding: '2rem',
+                borderRadius: '0.5rem',
+                width: '90%',
+                maxWidth: '1200px',
+                maxHeight: '90vh',
+                overflowY: 'auto',
+                position: 'relative',
+                display: 'flex',
+                flexDirection: 'column'
+            }}>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', marginBottom: '2rem' }}>
+                    <button 
+                        onClick={() => {
+                            setIsTopClientsModalOpen(false);
+                            setFilterStartDate('');
+                            setFilterEndDate('');
+                            setFilterType('');
+                            setFilterArea('');
+                            setTopClientsChartType('bar');
+                            setTopClientsLimit(5);
+                        }}
+                        style={{ fontSize: '1.5rem', color: '#6B7280', border: 'none', background: 'none', cursor: 'pointer' }}
+                    >
+                        ✕
+                    </button>
+                </div>
+
+                {/* Filtros Modal */}
+                <div style={{ display: 'flex', gap: '1rem', marginBottom: '2rem', flexWrap: 'wrap', padding: '1.5rem', backgroundColor: '#FFFFFF', borderRadius: '0.5rem', border: '1px solid #E5E7EB', alignItems: 'flex-end', boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)' }}>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Desde</label>
+                        <input type="date" value={filterStartDate} onChange={e => setFilterStartDate(e.target.value)} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none', colorScheme: 'light' }} />
+                    </div>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Hasta</label>
+                        <input type="date" value={filterEndDate} onChange={e => setFilterEndDate(e.target.value)} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none', colorScheme: 'light' }} />
+                    </div>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Tipo Reclamo</label>
+                        <select value={filterType} onChange={e => setFilterType(e.target.value as ClaimType)} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none' }}>
+                            <option value="">Todos</option>
+                            {Object.values(ClaimType).map(t => <option key={t} value={t}>{t}</option>)}
+                        </select>
+                    </div>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Área</label>
+                        <select value={filterArea} onChange={e => setFilterArea(e.target.value)} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none' }}>
+                            <option value="">Todas</option>
+                            {areas.map(a => <option key={a._id} value={a._id}>{a.name}</option>)}
+                        </select>
+                    </div>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Límite</label>
+                        <input type="number" min="1" value={topClientsLimit} onChange={e => setTopClientsLimit(parseInt(e.target.value) || 5)} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none', width: '80px' }} />
+                    </div>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Tipo Gráfico</label>
+                        <select value={topClientsChartType} onChange={e => setTopClientsChartType(e.target.value as 'bar' | 'pie')} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none' }}>
+                            <option value="bar">Gráfico de Barras</option>
+                            <option value="pie">Gráfico de Torta</option>
+                        </select>
+                    </div>
+                    <div>
+                        <button 
+                            onClick={() => {
+                                setFilterStartDate(getFirstDayOfCurrentMonth());
+                                setFilterEndDate(getLastDayOfCurrentMonth());
+                                setFilterType('');
+                                setFilterArea('');
+                                setTopClientsChartType('bar');
+                                setTopClientsLimit(5);
+                            }}
+                            style={{ 
+                                padding: '0.5rem 1rem', 
+                                borderRadius: '0.375rem', 
+                                border: '1px solid #D1D5DB', 
+                                backgroundColor: '#F3F4F6', 
+                                color: '#374151', 
+                                cursor: 'pointer',
+                                fontWeight: '500',
+                                height: '38px'
+                            }}
+                        >
+                            Limpiar Filtros
+                        </button>
+                    </div>
+                </div>
+
+                {loadingModal ? (
+                    <div style={{ display: 'flex', justifyContent: 'center', padding: '4rem' }}>
+                        <div style={{ fontSize: '1.125rem', color: '#4B5563' }}>Cargando datos...</div>
+                    </div>
+                ) : (
+                    <div style={{ display: 'grid', gridTemplateColumns: comparisonStats ? '1fr 1fr' : '1fr', gap: '2rem' }}>
+                        {comparisonStats && (
+                            <div>
+                                <h3 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#374151', textAlign: 'center' }}>
+                                    Periodo Anterior ({new Date(comparisonDates!.start).toLocaleDateString()} - {new Date(comparisonDates!.end).toLocaleDateString()})
+                                </h3>
+                                <div style={{ height: '400px', backgroundColor: '#F9FAFB', padding: '1rem', borderRadius: '0.5rem' }}>
+                                    <ResponsiveContainer width="100%" height="100%">
+                                        {topClientsChartType === 'pie' ? (
+                                            <PieChart>
+                                                <Pie
+                                                    data={comparisonStats?.topClients || []}
+                                                    cx="50%"
+                                                    cy="50%"
+                                                    labelLine={false}
+                                                    label={({ name, percent }: { name?: string | number; percent?: number }) => `${name ?? ''} ${(percent ? percent * 100 : 0).toFixed(0)}%`}
+                                                    outerRadius={120}
+                                                    fill="#8884d8"
+                                                    dataKey="count"
+                                                    nameKey="name"
+                                                >
+                                                    {(comparisonStats?.topClients || []).map((entry, index) => (
+                                                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                                    ))}
+                                                </Pie>
+                                                <Tooltip />
+                                                <Legend />
+                                            </PieChart>
+                                        ) : (
+                                            <BarChart 
+                                                layout="vertical"
+                                                data={comparisonStats?.topClients || []}
+                                                margin={{ top: 20, right: 30, left: 40, bottom: 5 }}
+                                            >
+                                                <CartesianGrid strokeDasharray="3 3" />
+                                                <XAxis type="number" />
+                                                <YAxis dataKey="name" type="category" width={100} />
+                                                <Tooltip />
+                                                <Legend />
+                                                <Bar dataKey="count" name="Cantidad" fill="#9CA3AF">
+                                                     {(comparisonStats?.topClients || []).map((entry, index) => (
+                                                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                                    ))}
+                                                </Bar>
+                                            </BarChart>
+                                        )}
+                                    </ResponsiveContainer>
+                                </div>
+                            </div>
+                        )}
+
+                        <div>
+                            <h3 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#374151', textAlign: 'center' }}>
+                                Periodo Actual {filterStartDate && filterEndDate ? `(${new Date(filterStartDate).toLocaleDateString()} - ${new Date(filterEndDate).toLocaleDateString()})` : ''}
+                            </h3>
+                            <div style={{ height: '400px', backgroundColor: '#F9FAFB', padding: '1rem', borderRadius: '0.5rem' }}>
+                                <ResponsiveContainer width="100%" height="100%">
+                                    {topClientsChartType === 'pie' ? (
+                                        <PieChart>
+                                            <Pie
+                                                data={modalStats?.topClients || []}
+                                                cx="50%"
+                                                cy="50%"
+                                                labelLine={false}
+                                                label={({ name, percent }: { name?: string | number; percent?: number }) => `${name ?? ''} ${(percent ? percent * 100 : 0).toFixed(0)}%`}
+                                                outerRadius={120}
+                                                fill="#8884d8"
+                                                dataKey="count"
+                                                nameKey="name"
+                                            >
+                                                {(modalStats?.topClients || []).map((entry, index) => (
+                                                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                                ))}
+                                            </Pie>
+                                            <Tooltip />
+                                            <Legend />
+                                        </PieChart>
+                                    ) : (
+                                        <BarChart 
+                                            layout="vertical"
+                                            data={modalStats?.topClients || []}
+                                            margin={{ top: 20, right: 30, left: 40, bottom: 5 }}
+                                        >
+                                            <CartesianGrid strokeDasharray="3 3" />
+                                            <XAxis type="number" />
+                                            <YAxis dataKey="name" type="category" width={100} />
+                                            <Tooltip />
+                                            <Legend />
+                                            <Bar dataKey="count" name="Cantidad" fill="#8884d8">
+                                                 {(modalStats?.topClients || []).map((entry, index) => (
+                                                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                                ))}
+                                            </Bar>
+                                        </BarChart>
+                                    )}
+                                </ResponsiveContainer>
+                            </div>
+                        </div>
+
+                    </div>
+                )}
+            </div>
+        </div>
+      )}
+
+      {/* Modal para Creados vs Resueltos */}
+      {isCreatedVsResolvedModalOpen && (
+        <div style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            width: '100%',
+            height: '100%',
+            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            zIndex: 1000
+        }}>
+            <div style={{
+                backgroundColor: 'white',
+                padding: '2rem',
+                borderRadius: '0.5rem',
+                width: '90%',
+                maxWidth: '1200px',
+                maxHeight: '90vh',
+                overflowY: 'auto',
+                position: 'relative',
+                display: 'flex',
+                flexDirection: 'column'
+            }}>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', marginBottom: '2rem' }}>
+                    <button 
+                        onClick={() => {
+                            setIsCreatedVsResolvedModalOpen(false);
+                            setFilterStartDate('');
+                            setFilterEndDate('');
+                            setFilterType('');
+                            setFilterArea('');
+                            setCreatedVsResolvedChartType('line');
+                        }}
+                        style={{ fontSize: '1.5rem', color: '#6B7280', border: 'none', background: 'none', cursor: 'pointer' }}
+                    >
+                        ✕
+                    </button>
+                </div>
+
+                {/* Filtros Modal */}
+                <div style={{ display: 'flex', gap: '1rem', marginBottom: '2rem', flexWrap: 'wrap', padding: '1.5rem', backgroundColor: '#FFFFFF', borderRadius: '0.5rem', border: '1px solid #E5E7EB', alignItems: 'flex-end', boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)' }}>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Desde</label>
+                        <input type="date" value={filterStartDate} onChange={e => setFilterStartDate(e.target.value)} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none', colorScheme: 'light' }} />
+                    </div>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Hasta</label>
+                        <input type="date" value={filterEndDate} onChange={e => setFilterEndDate(e.target.value)} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none', colorScheme: 'light' }} />
+                    </div>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Tipo Reclamo</label>
+                        <select value={filterType} onChange={e => setFilterType(e.target.value as ClaimType)} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none' }}>
+                            <option value="">Todos</option>
+                            {Object.values(ClaimType).map(t => <option key={t} value={t}>{t}</option>)}
+                        </select>
+                    </div>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Área</label>
+                        <select value={filterArea} onChange={e => setFilterArea(e.target.value)} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none' }}>
+                            <option value="">Todas</option>
+                            {areas.map(a => <option key={a._id} value={a._id}>{a.name}</option>)}
+                        </select>
+                    </div>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>Tipo Gráfico</label>
+                        <select value={createdVsResolvedChartType} onChange={e => setCreatedVsResolvedChartType(e.target.value as 'line' | 'bar' | 'area')} style={{ padding: '0.5rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', backgroundColor: 'white', color: '#111827', outline: 'none' }}>
+                            <option value="line">Línea</option>
+                            <option value="bar">Barras</option>
+                            <option value="area">Área</option>
+                        </select>
+                    </div>
+                    <div>
+                        <button 
+                            onClick={() => {
+                                setFilterStartDate(getFirstDayOfCurrentMonth());
+                                setFilterEndDate(getLastDayOfCurrentMonth());
+                                setFilterType('');
+                                setFilterArea('');
+                                setCreatedVsResolvedChartType('line');
+                            }}
+                            style={{ 
+                                padding: '0.5rem 1rem', 
+                                borderRadius: '0.375rem', 
+                                border: '1px solid #D1D5DB', 
+                                backgroundColor: '#F3F4F6', 
+                                color: '#374151', 
+                                cursor: 'pointer',
+                                fontWeight: '500',
+                                height: '38px'
+                            }}
+                        >
+                            Limpiar Filtros
+                        </button>
+                    </div>
+                </div>
+
+                {loadingModal ? (
+                    <div style={{ display: 'flex', justifyContent: 'center', padding: '4rem' }}>
+                        <div style={{ fontSize: '1.125rem', color: '#4B5563' }}>Cargando datos...</div>
+                    </div>
+                ) : (
+                    <div style={{ display: 'grid', gridTemplateColumns: comparisonStats ? '1fr 1fr' : '1fr', gap: '2rem' }}>
+                        {comparisonStats && (
+                            <div>
+                                <h3 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#374151', textAlign: 'center' }}>
+                                    Periodo Anterior ({new Date(comparisonDates!.start).toLocaleDateString()} - {new Date(comparisonDates!.end).toLocaleDateString()})
+                                </h3>
+                                <div style={{ height: '400px', backgroundColor: '#F9FAFB', padding: '1rem', borderRadius: '0.5rem' }}>
+                                    <ResponsiveContainer width="100%" height="100%">
+                                        {createdVsResolvedChartType === 'bar' ? (
+                                            <BarChart data={comparisonStats?.createdVsResolved || []}>
+                                                <CartesianGrid strokeDasharray="3 3" />
+                                                <XAxis dataKey="date" />
+                                                <YAxis />
+                                                <Tooltip />
+                                                <Legend />
+                                                <Bar dataKey="created" fill="#8884d8" name="Creados" />
+                                                <Bar dataKey="resolved" fill="#82ca9d" name="Resueltos" />
+                                            </BarChart>
+                                        ) : createdVsResolvedChartType === 'area' ? (
+                                            <AreaChart data={comparisonStats?.createdVsResolved || []}>
+                                                <CartesianGrid strokeDasharray="3 3" />
+                                                <XAxis dataKey="date" />
+                                                <YAxis />
+                                                <Tooltip />
+                                                <Legend />
+                                                <RechartsArea type="monotone" dataKey="created" stackId="1" stroke="#8884d8" fill="#8884d8" name="Creados" />
+                                                <RechartsArea type="monotone" dataKey="resolved" stackId="1" stroke="#82ca9d" fill="#82ca9d" name="Resueltos" />
+                                            </AreaChart>
+                                        ) : (
+                                            <LineChart data={comparisonStats?.createdVsResolved || []}>
+                                                <CartesianGrid strokeDasharray="3 3" />
+                                                <XAxis dataKey="date" />
+                                                <YAxis />
+                                                <Tooltip />
+                                                <Legend />
+                                                <Line type="monotone" dataKey="created" stroke="#8884d8" name="Creados" />
+                                                <Line type="monotone" dataKey="resolved" stroke="#82ca9d" name="Resueltos" />
+                                            </LineChart>
+                                        )}
+                                    </ResponsiveContainer>
+                                </div>
+                            </div>
+                        )}
+
+                        <div>
+                            <h3 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#374151', textAlign: 'center' }}>
+                                Periodo Actual {filterStartDate && filterEndDate ? `(${new Date(filterStartDate).toLocaleDateString()} - ${new Date(filterEndDate).toLocaleDateString()})` : ''}
+                            </h3>
+                            <div style={{ height: '400px', backgroundColor: '#F9FAFB', padding: '1rem', borderRadius: '0.5rem' }}>
+                                <ResponsiveContainer width="100%" height="100%">
+                                    {createdVsResolvedChartType === 'bar' ? (
+                                        <BarChart data={modalStats?.createdVsResolved || []}>
+                                            <CartesianGrid strokeDasharray="3 3" />
+                                            <XAxis dataKey="date" />
+                                            <YAxis />
+                                            <Tooltip />
+                                            <Legend />
+                                            <Bar dataKey="created" fill="#8884d8" name="Creados" />
+                                            <Bar dataKey="resolved" fill="#82ca9d" name="Resueltos" />
+                                        </BarChart>
+                                    ) : createdVsResolvedChartType === 'area' ? (
+                                        <AreaChart data={modalStats?.createdVsResolved || []}>
+                                            <CartesianGrid strokeDasharray="3 3" />
+                                            <XAxis dataKey="date" />
+                                            <YAxis />
+                                            <Tooltip />
+                                            <Legend />
+                                            <RechartsArea type="monotone" dataKey="created" stackId="1" stroke="#8884d8" fill="#8884d8" name="Creados" />
+                                            <RechartsArea type="monotone" dataKey="resolved" stackId="1" stroke="#82ca9d" fill="#82ca9d" name="Resueltos" />
+                                        </AreaChart>
+                                    ) : (
+                                        <LineChart data={modalStats?.createdVsResolved || []}>
+                                            <CartesianGrid strokeDasharray="3 3" />
+                                            <XAxis dataKey="date" />
+                                            <YAxis />
+                                            <Tooltip />
+                                            <Legend />
+                                            <Line type="monotone" dataKey="created" stroke="#8884d8" name="Creados" />
+                                            <Line type="monotone" dataKey="resolved" stroke="#82ca9d" name="Resueltos" />
+                                        </LineChart>
+                                    )}
+                                </ResponsiveContainer>
+                            </div>
+                        </div>
+
+                    </div>
+                )}
+            </div>
+        </div>
+      )}
     </div>
   );
 };
