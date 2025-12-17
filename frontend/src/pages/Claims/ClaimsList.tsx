@@ -128,25 +128,12 @@ const ClaimsList: React.FC<ClaimsListProps> = ({ onlyMine = false }) => {
           case ClaimPriority.HIGH: return '#F97316'; // Orange
           case ClaimPriority.MEDIUM: return '#EAB308'; // Yellow
           case ClaimPriority.LOW: return '#10B981'; // Green
+          case ClaimPriority.UNASSIGNED: return '#9CA3AF'; // Gray
           default: return '#6B7280';
       }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm('¿Estás seguro de que deseas eliminar este reclamo?')) return;
-    
-    try {
-      await api.delete(`/claims/${id}`);
-      setClaims(claims.filter(c => c._id !== id));
-      // Ajustar la paginación si es necesario
-      if (currentClaims.length === 1 && currentPage > 1) {
-          setCurrentPage(currentPage - 1);
-      }
-    } catch (err) {
-      console.error(err);
-      alert('Error al eliminar el reclamo');
-    }
-  };
+
 
   const handleTakeClaim = async (id: string) => {
     if (!user?._id) return;
@@ -386,7 +373,7 @@ const ClaimsList: React.FC<ClaimsListProps> = ({ onlyMine = false }) => {
                         >
                             Ver
                         </button>
-                        {(user?.role === UserRole.AGENT || user?.role === UserRole.SUPERVISOR) && !claim.assignedTo && (
+                        {(user?.role === UserRole.AGENT || user?.role === UserRole.SUPERVISOR || user?.role === UserRole.ADMIN) && !claim.assignedTo && (
                             <button
                                 onClick={() => handleTakeClaim(claim._id)}
                                 style={{
@@ -403,7 +390,7 @@ const ClaimsList: React.FC<ClaimsListProps> = ({ onlyMine = false }) => {
                                 Tomar
                             </button>
                         )}
-                        {(user?.role === UserRole.AGENT || user?.role === UserRole.SUPERVISOR) && claim.assignedTo?._id === user?._id && claim.status !== ClaimStatus.RESOLVED && (
+                        {(user?.role === UserRole.AGENT || user?.role === UserRole.SUPERVISOR || user?.role === UserRole.ADMIN) && claim.assignedTo?._id === user?._id && claim.status !== ClaimStatus.RESOLVED && (
                              <button
                                 onClick={() => handleLeaveClaim(claim._id)}
                                 style={{
@@ -437,22 +424,7 @@ const ClaimsList: React.FC<ClaimsListProps> = ({ onlyMine = false }) => {
                         >
                             Editar
                         </button>
-                        {user?.role === UserRole.ADMIN && (
-                        <button
-                            onClick={() => handleDelete(claim._id)}
-                            style={{
-                                backgroundColor: '#DC2626',
-                                color: 'white',
-                                padding: '0.5rem 1rem',
-                                borderRadius: '0.375rem',
-                                border: 'none',
-                                cursor: 'pointer',
-                                fontWeight: '600'
-                            }}
-                        >
-                            Eliminar
-                        </button>
-                        )}
+
                         </>
                         )}
                     </td>

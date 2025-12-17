@@ -621,20 +621,7 @@ const Dashboard: React.FC = () => {
             >
                 + Nuevo Reclamo
             </button>
-            <button
-                onClick={() => navigate('/clients/new')}
-                style={{
-                    backgroundColor: '#10B981',
-                    color: 'white',
-                    padding: '0.75rem 1.5rem',
-                    borderRadius: '0.375rem',
-                    border: 'none',
-                    fontWeight: '600',
-                    cursor: 'pointer'
-                }}
-            >
-                + Nuevo Cliente
-            </button>
+
         </div>
       </div>
 
