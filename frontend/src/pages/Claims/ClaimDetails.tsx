@@ -170,6 +170,7 @@ const ClaimDetails: React.FC = () => {
       case ClaimPriority.HIGH: return '#F97316';
       case ClaimPriority.MEDIUM: return '#F59E0B';
       case ClaimPriority.LOW: return '#10B981';
+      case ClaimPriority.UNASSIGNED: return '#9CA3AF'; // Gray
       default: return '#6B7280';
     }
   };
@@ -274,23 +275,17 @@ const ClaimDetails: React.FC = () => {
             <h3 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#111827' }}>Información General</h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '0.875rem', color: '#6B7280' }}>Descripción</label>
-                <p style={{ color: '#111827', whiteSpace: 'pre-wrap' }}>{claim.description}</p>
-              </div>
-              <div>
-                <label style={{ display: 'block', fontSize: '0.875rem', color: '#6B7280' }}>Tipo</label>
-                <p style={{ color: '#111827' }}>{claim.type}</p>
+                <label style={{ display: 'block', fontSize: '0.875rem', color: '#6B7280', marginBottom: '0px' }}>Tipo</label>
+                <p style={{ color: '#111827', marginTop: '0px' }}>{claim.type}</p>
               </div>
               <div>
                 <label style={{ display: 'block', fontSize: '0.875rem', color: '#6B7280' }}>Prioridad</label>
                 <span style={{ color: getPriorityColor(claim.priority), fontWeight: '500' }}>{claim.priority}</span>
               </div>
-               {!isClient && (
-               <div>
+              <div>
                 <label style={{ display: 'block', fontSize: '0.875rem', color: '#6B7280' }}>Criticidad</label>
-                <p style={{ color: '#111827' }}>{claim.criticality}</p>
+                <p style={{ color: '#111827', marginTop: '0px' }}>{claim.criticality}</p>
               </div>
-              )}
             </div>
           </div>
 
@@ -311,23 +306,19 @@ const ClaimDetails: React.FC = () => {
               </div>
               <div>
                 <label style={{ display: 'block', fontSize: '0.875rem', color: '#6B7280' }}>Proyecto</label>
-                <p style={{ color: '#111827' }}>{claim.project?.name || 'N/A'}</p>
+                <p style={{ color: '#111827', marginTop: '0px' }}>{claim.project?.name || 'N/A'}</p>
               </div>
-              {!isClient && (
-              <>
               <div>
                 <label style={{ display: 'block', fontSize: '0.875rem', color: '#6B7280' }}>Asignado a</label>
-                <p style={{ color: '#111827' }}>{claim.assignedTo?.name || 'Sin asignar'}</p>
+                <p style={{ color: '#111827', marginTop: '0px' }}>{claim.assignedTo?.name || 'Sin asignar'}</p>
               </div>
               <div>
                 <label style={{ display: 'block', fontSize: '0.875rem', color: '#6B7280' }}>Área</label>
-                <p style={{ color: '#111827' }}>{claim.area?.name || 'No disponible'}</p>
+                <p style={{ color: '#111827', marginTop: '0px' }}>{claim.area?.name || 'No disponible'}</p>
               </div>
-              </>
-              )}
                <div>
                 <label style={{ display: 'block', fontSize: '0.875rem', color: '#6B7280' }}>Fecha Creación</label>
-                <p style={{ color: '#111827' }}>{formatDate(claim.createdAt)}</p>
+                <p style={{ color: '#111827', marginTop: '0px' }}>{formatDate(claim.createdAt)}</p>
               </div>
               {claim.attachments && claim.attachments.length > 0 && (
                 <div>
@@ -343,6 +334,18 @@ const ClaimDetails: React.FC = () => {
                   </ul>
                 </div>
               )}
+            </div>
+          </div>
+
+          <div style={{ gridColumn: '1 / -1', marginTop: '1rem' }}>
+            <h3 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', color: '#111827' }}>Descripción</h3>
+            <div style={{ 
+              backgroundColor: '#F9FAFB', 
+              padding: '1.5rem', 
+              borderRadius: '0.5rem', 
+              border: '1px solid #E5E7EB'
+            }}>
+              <p style={{ color: '#111827', whiteSpace: 'pre-wrap', margin: 0 }}>{claim.description}</p>
             </div>
           </div>
         </div>
@@ -367,12 +370,77 @@ const ClaimDetails: React.FC = () => {
                     {comment.attachments && comment.attachments.length > 0 && (
                       <div style={{ marginTop: '0.5rem', borderTop: '1px solid #E5E7EB', paddingTop: '0.5rem' }}>
                          <span style={{ fontSize: '0.75rem', color: '#6B7280', display: 'block', marginBottom: '0.25rem' }}>Adjuntos:</span>
-                         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                            {comment.attachments.map((path, i) => (
-                              <a key={i} href={`http://localhost:3000${path}`} target="_blank" rel="noopener noreferrer" style={{ fontSize: '0.875rem', color: '#2563EB', textDecoration: 'underline' }}>
-                                {path.split('/').pop()}
-                              </a>
-                            ))}
+                         <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+                            {comment.attachments.map((path, i) => {
+                              const isImage = /\.(jpg|jpeg|png|gif|webp)$/i.test(path);
+                              const fileName = path.split('/').pop();
+                              const fileUrl = `http://localhost:3000${path}`;
+                              
+                              return (
+                                <a 
+                                  key={i} 
+                                  href={fileUrl} 
+                                  target="_blank" 
+                                  rel="noopener noreferrer" 
+                                  style={{ 
+                                    display: 'flex', 
+                                    flexDirection: 'column', 
+                                    alignItems: 'center', 
+                                    textDecoration: 'none',
+                                    maxWidth: '120px'
+                                  }}
+                                >
+                                  {isImage ? (
+                                    <img 
+                                      src={fileUrl} 
+                                      alt={fileName} 
+                                      style={{ 
+                                        width: '100px', 
+                                        height: '100px', 
+                                        objectFit: 'cover', 
+                                        borderRadius: '0.5rem',
+                                        border: '1px solid #E5E7EB',
+                                        marginBottom: '0.25rem',
+                                        transition: 'transform 0.2s'
+                                      }}
+                                      onMouseOver={(e) => e.currentTarget.style.transform = 'scale(1.05)'}
+                                      onMouseOut={(e) => e.currentTarget.style.transform = 'scale(1)'}
+                                    />
+                                  ) : (
+                                    <div style={{ 
+                                      width: '100px', 
+                                      height: '100px', 
+                                      display: 'flex', 
+                                      alignItems: 'center', 
+                                      justifyContent: 'center', 
+                                      backgroundColor: '#F3F4F6', 
+                                      borderRadius: '0.5rem', 
+                                      border: '1px solid #E5E7EB',
+                                      marginBottom: '0.25rem',
+                                      color: '#9CA3AF',
+                                      fontSize: '2.5rem'
+                                    }}>
+                                      📄
+                                    </div>
+                                  )}
+                                  <span 
+                                    style={{ 
+                                      fontSize: '0.75rem', 
+                                      color: '#2563EB', 
+                                      textDecoration: 'underline', 
+                                      overflow: 'hidden', 
+                                      textOverflow: 'ellipsis', 
+                                      whiteSpace: 'nowrap', 
+                                      width: '100%', 
+                                      textAlign: 'center' 
+                                    }}
+                                    title={fileName}
+                                  >
+                                    {fileName}
+                                  </span>
+                                </a>
+                              );
+                            })}
                          </div>
                       </div>
                     )}

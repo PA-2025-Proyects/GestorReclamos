@@ -23,6 +23,13 @@ const CreateClaim: React.FC = () => {
   const [selectedAreaId, setSelectedAreaId] = useState('');
   const [attachments, setAttachments] = useState<string[]>([]);
 
+  // Efecto para establecer prioridad por defecto para clientes
+  useEffect(() => {
+    if (user?.role === UserRole.CLIENT) {
+      setPriority(ClaimPriority.UNASSIGNED);
+    }
+  }, [user]);
+
   // Datos para los selectores
   const [clients, setClients] = useState<User[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
@@ -249,19 +256,28 @@ const CreateClaim: React.FC = () => {
                         value={priority}
                         onChange={(e) => setPriority(e.target.value as ClaimPriority)}
                         required
-                        style={{ width: '100%', padding: '0.75rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', outline: 'none', backgroundColor: 'white', color: '#111827' }}
+                        disabled={user?.role === UserRole.CLIENT}
+                        style={{ 
+                            width: '100%', 
+                            padding: '0.75rem', 
+                            borderRadius: '0.375rem', 
+                            border: '1px solid #D1D5DB', 
+                            outline: 'none', 
+                            backgroundColor: user?.role === UserRole.CLIENT ? '#F3F4F6' : 'white', 
+                            color: '#111827' 
+                        }}
                     >
                         {Object.values(ClaimPriority).map(p => (
                             <option key={p} value={p}>{p}</option>
                         ))}
                     </select>
                 </div>
+                
                 <div style={{ flex: 1 }}>
-                    <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500', color: '#374151' }}>Criticalidad</label>
+                    <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500', color: '#374151' }}>Criticidad</label>
                     <select
                         value={criticality}
                         onChange={(e) => setCriticality(e.target.value as ClaimCriticality)}
-                        required
                         style={{ width: '100%', padding: '0.75rem', borderRadius: '0.375rem', border: '1px solid #D1D5DB', outline: 'none', backgroundColor: 'white', color: '#111827' }}
                     >
                         {Object.values(ClaimCriticality).map(c => (

@@ -15,6 +15,7 @@ export enum ClaimType {
 
 // Enumeración de prioridades de reclamo
 export enum ClaimPriority {
+  UNASSIGNED = 'Sin Asignar',
   LOW = 'Baja',
   MEDIUM = 'Media',
   HIGH = 'Alta',

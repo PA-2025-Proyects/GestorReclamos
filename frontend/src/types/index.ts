@@ -7,6 +7,7 @@ export enum ClaimType {
 }
 
 export enum ClaimPriority {
+  UNASSIGNED = 'Sin Asignar',
   LOW = 'Baja',
   MEDIUM = 'Media',
   HIGH = 'Alta',
