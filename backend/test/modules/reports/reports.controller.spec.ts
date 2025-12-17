@@ -45,7 +45,7 @@ describe('ReportsController (Controlador de Reportes)', () => {
       mockReportsService.getDashboardStats.mockResolvedValue(result);
 
       expect(await controller.getDashboardStats({}, req)).toBe(result);
-      expect(mockReportsService.getDashboardStats).toHaveBeenCalledWith({});
+      expect(mockReportsService.getDashboardStats).toHaveBeenCalledWith({}, 5);
     });
 
     it('debería retornar estadísticas filtradas para SUPERVISOR', async () => {
@@ -55,7 +55,7 @@ describe('ReportsController (Controlador de Reportes)', () => {
       mockReportsService.getDashboardStats.mockResolvedValue(result);
 
       expect(await controller.getDashboardStats({}, req)).toBe(result);
-      expect(mockReportsService.getDashboardStats).toHaveBeenCalledWith({ area: areaId });
+      expect(mockReportsService.getDashboardStats).toHaveBeenCalledWith({ area: areaId }, 5);
     });
   });
 
