@@ -181,12 +181,12 @@ export class ClaimsRepository extends BaseRepository<Claim> {
   }
 
   // Obtener los 5 clientes con más reclamos
-  async getTopClients(filter: any = {}): Promise<any[]> {
+  async getTopClients(filter: any = {}, limit: number = 5): Promise<any[]> {
     return this.claimModel.aggregate([
         { $match: { deletedAt: null, ...filter } },
         { $group: { _id: "$client", count: { $sum: 1 } } },
         { $sort: { count: -1 } },
-        { $limit: 5 },
+        { $limit: limit },
         {
             $lookup: {
                 from: 'users',
@@ -200,26 +200,42 @@ export class ClaimsRepository extends BaseRepository<Claim> {
     ]).exec();
   }
 
-  // Obtener comparativa de reclamos creados vs resueltos en los últimos 30 días
-  async getClaimsCreatedVsResolvedLast30Days(filter: any = {}): Promise<any[]> {
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+  // Obtener comparativa de reclamos creados vs resueltos
+  async getClaimsCreatedVsResolved(filter: any = {}, startDate?: Date, endDate?: Date): Promise<any[]> {
+    // Si no se proporcionan fechas, usar últimos 30 días por defecto
+    if (!startDate) {
+        startDate = new Date();
+        startDate.setDate(startDate.getDate() - 30);
+    }
+    if (!endDate) {
+        endDate = new Date();
+    }
+
+    // Asegurar que las fechas cubran todo el día
+    const start = new Date(startDate);
+    start.setHours(0, 0, 0, 0);
+    
+    const end = new Date(endDate);
+    end.setHours(23, 59, 59, 999);
+
+    // Excluir createdAt del filtro general para manejarlo con la lógica OR
+    const { createdAt, ...otherFilters } = filter;
 
     return this.claimModel.aggregate([
         {
             $match: {
                 deletedAt: null,
-                ...filter,
+                ...otherFilters,
                 $or: [
-                    { createdAt: { $gte: thirtyDaysAgo } },
-                    { resolvedAt: { $gte: thirtyDaysAgo } }
+                    { createdAt: { $gte: start, $lte: end } },
+                    { resolvedAt: { $gte: start, $lte: end } }
                 ]
             }
         },
         {
             $facet: {
                 created: [
-                    { $match: { createdAt: { $gte: thirtyDaysAgo } } },
+                    { $match: { createdAt: { $gte: start, $lte: end } } },
                     {
                         $group: {
                             _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } },
@@ -228,7 +244,7 @@ export class ClaimsRepository extends BaseRepository<Claim> {
                     }
                 ],
                 resolved: [
-                    { $match: { resolvedAt: { $gte: thirtyDaysAgo } } },
+                    { $match: { resolvedAt: { $gte: start, $lte: end } } },
                     {
                         $group: {
                             _id: { $dateToString: { format: "%Y-%m-%d", date: "$resolvedAt" } },

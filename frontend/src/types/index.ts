@@ -97,9 +97,11 @@ export interface Notification {
 export interface DashboardStats {
   monthlyStats: {
     _id: {
+      day?: number;
+      week?: number;
       month: number;
       year: number;
-      status: string;
+      status: ClaimStatus;
     };
     count: number;
   }[];
