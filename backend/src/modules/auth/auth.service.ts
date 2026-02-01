@@ -1,12 +1,11 @@
 // Importaciones
-import { Injectable, BadRequestException } from '@nestjs/common';
+import { Injectable, BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { RegisterDto } from './dto/register.dto';
 import { UserRole } from '../users/entities/user.entity';
 import { UsersRepository } from '../users/repositories/users.repository';
 import { buildLoginPayload } from './auth.helpers';
-import { LoginUseCase } from './use-cases/login.use-case';
 
 // Servicio de autenticación y autorización
 @Injectable()
@@ -14,7 +13,6 @@ export class AuthService {
   constructor(
     private usersRepository: UsersRepository,
     private jwtService: JwtService,
-    private readonly loginUseCase: LoginUseCase,
   ) {}
 
   // Registrar nuevo usuario
@@ -26,8 +24,10 @@ export class AuthService {
       throw new BadRequestException('Email already in use');
     }
 
-    const newUser = await this.usersRepository.createClient({
+    const hashedPassword = await bcrypt.hash(registerDto.password, 10);
+    const newUser = await this.usersRepository.create({
       ...registerDto,
+      password: hashedPassword,
       role: UserRole.CLIENT,
       area: undefined,
     } as any);
@@ -53,7 +53,12 @@ export class AuthService {
     };
   }
 
-  async loginWithCredentials(email: string, pass: string) {
-    return this.loginUseCase.execute(email, pass);
+  // Iniciar sesión con credenciales
+  async loginWithCredentials(email: string, password: string) {
+    const user = await this.validateUser(email, password);
+    if (!user) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+    return this.login(user);
   }
 }

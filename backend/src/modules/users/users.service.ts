@@ -8,9 +8,9 @@ import { UpdateUserUseCase } from './use-cases/update-user.use-case';
 import { RemoveUserUseCase } from './use-cases/remove-user.use-case';
 import { buildUsersFilter } from './users.filters';
 import { CreateUserWithAuthorizationUseCase } from './use-cases/create-with-authorization.use-case';
-import { FindAllUsersByRoleUseCase } from './use-cases/find-all-by-role.use-case';
 import { UpdateUserWithAuthorizationUseCase } from './use-cases/update-with-authorization.use-case';
 import { RemoveUserWithAuthorizationUseCase } from './use-cases/remove-with-authorization.use-case';
+import { FindAllUsersByRoleUseCase } from './use-cases/find-all-by-role.use-case';
 
 // Servicio de gestión de usuarios
 @Injectable()
@@ -20,10 +20,10 @@ export class UsersService {
     private readonly createUserUseCase: CreateUserUseCase,
     private readonly updateUserUseCase: UpdateUserUseCase,
     private readonly removeUserUseCase: RemoveUserUseCase,
-    private readonly createUserWithAuthorizationUseCase: CreateUserWithAuthorizationUseCase,
-    private readonly findAllUsersByRoleUseCase: FindAllUsersByRoleUseCase,
-    private readonly updateUserWithAuthorizationUseCase: UpdateUserWithAuthorizationUseCase,
-    private readonly removeUserWithAuthorizationUseCase: RemoveUserWithAuthorizationUseCase,
+    private readonly createWithAuthorizationUseCase: CreateUserWithAuthorizationUseCase,
+    private readonly updateWithAuthorizationUseCase: UpdateUserWithAuthorizationUseCase,
+    private readonly removeWithAuthorizationUseCase: RemoveUserWithAuthorizationUseCase,
+    private readonly findAllByRoleUseCase: FindAllUsersByRoleUseCase,
   ) {}
 
   // Crea usuario
@@ -31,8 +31,9 @@ export class UsersService {
     return this.createUserUseCase.execute(createUserDto);
   }
 
+  // Crea usuario con reglas según rol del usuario actual
   async createWithAuthorization(createUserDto: CreateUserDto, currentUser: any) {
-    return this.createUserWithAuthorizationUseCase.execute(createUserDto, currentUser);
+    return this.createWithAuthorizationUseCase.execute(createUserDto, currentUser);
   }
 
   // Buscar por email
@@ -46,8 +47,9 @@ export class UsersService {
     return this.usersRepository.findAll(filter);
   }
 
+  // Obtener usuarios según rol del usuario actual
   async findAllByRole(query: any = {}, currentUser: any) {
-    return this.findAllUsersByRoleUseCase.execute(query, currentUser);
+    return this.findAllByRoleUseCase.execute(query, currentUser);
   }
 
   // Buscar por ID
@@ -60,8 +62,9 @@ export class UsersService {
     return this.updateUserUseCase.execute(id, updateUserDto);
   }
 
+  // Actualizar usuario con reglas de autorización
   async updateWithAuthorization(id: string, updateUserDto: UpdateUserDto, currentUser: any) {
-    return this.updateUserWithAuthorizationUseCase.execute(id, updateUserDto, currentUser);
+    return this.updateWithAuthorizationUseCase.execute(id, updateUserDto, currentUser);
   }
 
   // Eliminar usuario (soft delete)
@@ -69,7 +72,8 @@ export class UsersService {
     return this.removeUserUseCase.execute(id);
   }
 
+  // Eliminar usuario con reglas de autorización
   async removeWithAuthorization(id: string, currentUser: any) {
-    return this.removeUserWithAuthorizationUseCase.execute(id, currentUser);
+    return this.removeWithAuthorizationUseCase.execute(id, currentUser);
   }
 }

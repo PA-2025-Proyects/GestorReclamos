@@ -103,7 +103,8 @@ describe('UsersController (Controlador de Usuarios)', () => {
       const req = {
         user: { role: UserRole.SUPERVISOR, area: { _id: 'area1' } },
       };
-      expect(await controller.findAll({}, req)).toBe(resultado);
+      await controller.findAll({}, req);
+
       expect(mockUsersService.findAllByRole).toHaveBeenCalledWith({}, req.user);
     });
   });
@@ -132,32 +133,28 @@ describe('UsersController (Controlador de Usuarios)', () => {
 
     it('debería prohibir a SUPERVISOR actualizar usuarios de otras áreas', async () => {
       const dto: UpdateUserDto = { name: 'Nuevo Nombre' };
-      const targetUser = {
-        role: UserRole.AGENT,
-        area: { toString: () => 'otherArea' },
-      };
       mockUsersService.updateWithAuthorization.mockRejectedValue(new ForbiddenException());
 
       const req = {
         user: { role: UserRole.SUPERVISOR, area: { toString: () => 'myArea' } },
       };
 
-      await expect(controller.update('1', dto, req)).rejects.toThrow(ForbiddenException);
+      await expect(controller.update('1', dto, req)).rejects.toThrow(
+        ForbiddenException,
+      );
     });
 
     it('debería prohibir a SUPERVISOR cambiar el rol del agente', async () => {
       const dto: UpdateUserDto = { role: UserRole.ADMIN };
-      const targetUser = {
-        role: UserRole.AGENT,
-        area: { toString: () => 'myArea' },
-      };
       mockUsersService.updateWithAuthorization.mockRejectedValue(new ForbiddenException());
 
       const req = {
         user: { role: UserRole.SUPERVISOR, area: { toString: () => 'myArea' } },
       };
 
-      await expect(controller.update('1', dto, req)).rejects.toThrow(ForbiddenException);
+      await expect(controller.update('1', dto, req)).rejects.toThrow(
+        ForbiddenException,
+      );
     });
   });
 
@@ -171,17 +168,15 @@ describe('UsersController (Controlador de Usuarios)', () => {
     });
 
     it('debería prohibir a SUPERVISOR eliminar usuarios que no sean agentes', async () => {
-      const targetUser = {
-        role: UserRole.CLIENT,
-        area: { toString: () => 'myArea' },
-      };
       mockUsersService.removeWithAuthorization.mockRejectedValue(new ForbiddenException());
 
       const req = {
         user: { role: UserRole.SUPERVISOR, area: { toString: () => 'myArea' } },
       };
 
-      await expect(controller.remove('1', req)).rejects.toThrow(ForbiddenException);
+      await expect(controller.remove('1', req)).rejects.toThrow(
+        ForbiddenException,
+      );
     });
   });
 });

@@ -50,10 +50,10 @@ import { CreateClaimUseCase } from './use-cases/create-claim.use-case';
     ChangeClaimAssigneeUseCase,
     ChangeClaimStatusUseCase,
     AddFeedbackAuthorizedUseCase,
+    CreateClaimUseCase,
     CreateWithRoleUseCase,
     FindAllByRoleUseCase,
     FindOneWithRoleUseCase,
-    CreateClaimUseCase,
   ],
   exports: [ClaimsService, ClaimsRepository],
 })

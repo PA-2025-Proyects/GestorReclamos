@@ -11,8 +11,6 @@ describe('AuthController (Controlador de Autenticación)', () => {
 
   const mockAuthService = {
     register: jest.fn(),
-    validateUser: jest.fn(),
-    login: jest.fn(),
     loginWithCredentials: jest.fn(),
   };
 
@@ -67,7 +65,7 @@ describe('AuthController (Controlador de Autenticación)', () => {
 
     it('debería lanzar UnauthorizedException si las credenciales son inválidas', async () => {
       const dto: LoginDto = { email: 'test@test.com', password: 'wrong' };
-      mockAuthService.loginWithCredentials.mockRejectedValue(new UnauthorizedException('Invalid credentials'));
+      mockAuthService.loginWithCredentials.mockRejectedValue(new UnauthorizedException());
 
       await expect(controller.login(dto)).rejects.toThrow(
         UnauthorizedException,

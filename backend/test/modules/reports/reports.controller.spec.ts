@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ReportsController } from '../../../src/modules/reports/reports.controller';
 import { ReportsService } from '../../../src/modules/reports/reports.service';
 import { UserRole } from '../../../src/modules/users/entities/user.entity';
+import { Types } from 'mongoose';
 
 describe('ReportsController (Controlador de Reportes)', () => {
   let controller: ReportsController;
@@ -48,7 +49,8 @@ describe('ReportsController (Controlador de Reportes)', () => {
     });
 
     it('debería retornar estadísticas filtradas para SUPERVISOR', async () => {
-      const req = { user: { role: UserRole.SUPERVISOR, area: { _id: 'area1' } } };
+      const areaId = new Types.ObjectId();
+      const req = { user: { role: UserRole.SUPERVISOR, area: areaId } };
       const result = { total: 5 };
       mockReportsService.getDashboardStatsByRole.mockResolvedValue(result);
 

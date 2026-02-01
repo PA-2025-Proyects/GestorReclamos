@@ -60,7 +60,7 @@ describe('AreasController (Controlador de Áreas)', () => {
 
       const req = { user: { role: UserRole.ADMIN } };
       expect(await controller.findAll({}, req)).toBe(resultado);
-      expect(mockAreasService.findAllByRole).toHaveBeenCalledWith({}, UserRole.ADMIN);
+      expect(mockAreasService.findAllByRole).toHaveBeenCalledWith({}, req.user);
     });
 
     it('debería retornar solo áreas públicas para un CLIENTE', async () => {
@@ -69,7 +69,7 @@ describe('AreasController (Controlador de Áreas)', () => {
 
       const req = { user: { role: UserRole.CLIENT } };
       expect(await controller.findAll({}, req)).toBe(resultado);
-      expect(mockAreasService.findAllByRole).toHaveBeenCalledWith({}, UserRole.CLIENT);
+      expect(mockAreasService.findAllByRole).toHaveBeenCalledWith({}, req.user);
     });
   });
 

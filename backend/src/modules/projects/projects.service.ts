@@ -1,10 +1,13 @@
 // Importaciones
 import {
   Injectable,
+  Inject,
+  forwardRef,
 } from '@nestjs/common';
 import { ProjectsRepository } from './repositories/projects.repository';
 import { CreateProjectDto } from './dto/create-project.dto';
 import { UpdateProjectDto } from './dto/update-project.dto';
+import { ClaimsService } from '../claims/claims.service';
 import { buildProjectsFilter } from './projects.filters';
 import { DeleteProjectUseCase } from './use-cases/delete-project.use-case';
 import { CreateProjectUseCase } from './use-cases/create-project.use-case';
@@ -19,13 +22,15 @@ import { RemoveProjectWithAuthorizationUseCase } from './use-cases/remove-with-a
 export class ProjectsService {
   constructor(
     private readonly projectsRepository: ProjectsRepository,
+    @Inject(forwardRef(() => ClaimsService))
+    private readonly claimsService: ClaimsService,
     private readonly deleteProjectUseCase: DeleteProjectUseCase,
     private readonly createProjectUseCase: CreateProjectUseCase,
     private readonly updateProjectUseCase: UpdateProjectUseCase,
-    private readonly createProjectWithRoleUseCase: CreateProjectWithRoleUseCase,
-    private readonly findAllProjectsByRoleUseCase: FindAllProjectsByRoleUseCase,
-    private readonly updateProjectWithAuthorizationUseCase: UpdateProjectWithAuthorizationUseCase,
-    private readonly removeProjectWithAuthorizationUseCase: RemoveProjectWithAuthorizationUseCase,
+    private readonly createWithRoleUseCase: CreateProjectWithRoleUseCase,
+    private readonly findAllByRoleUseCase: FindAllProjectsByRoleUseCase,
+    private readonly updateWithAuthorizationUseCase: UpdateProjectWithAuthorizationUseCase,
+    private readonly removeWithAuthorizationUseCase: RemoveProjectWithAuthorizationUseCase,
   ) {}
 
   // Crear un nuevo proyecto
@@ -33,8 +38,9 @@ export class ProjectsService {
     return this.createProjectUseCase.execute(createProjectDto);
   }
 
+  // Crear proyecto respetando reglas por rol
   createWithRole(createProjectDto: CreateProjectDto, role: any, userId: string) {
-    return this.createProjectWithRoleUseCase.execute(createProjectDto, role, userId);
+    return this.createWithRoleUseCase.execute(createProjectDto, role, userId);
   }
 
   // Obtener todos los proyectos con filtros opcionales
@@ -43,8 +49,9 @@ export class ProjectsService {
     return this.projectsRepository.findAll(filter);
   }
 
+  // Obtener proyectos según rol del usuario
   async findAllByRole(query: any = {}, user: any) {
-    return this.findAllProjectsByRoleUseCase.execute(query, user);
+    return this.findAllByRoleUseCase.execute(query, user);
   }
 
   // Obtener un proyecto por su ID
@@ -62,8 +69,14 @@ export class ProjectsService {
     return this.updateProjectUseCase.execute(id, updateProjectDto);
   }
 
-  updateWithAuthorization(id: string, updateProjectDto: UpdateProjectDto, role: any, userId: string) {
-    return this.updateProjectWithAuthorizationUseCase.execute(id, updateProjectDto, role, userId);
+  // Actualizar proyecto con reglas de autorización
+  updateWithAuthorization(
+    id: string,
+    updateProjectDto: UpdateProjectDto,
+    role: any,
+    userId: string,
+  ) {
+    return this.updateWithAuthorizationUseCase.execute(id, updateProjectDto, role, userId);
   }
 
   // Eliminar un proyecto (borrado lógico)
@@ -71,7 +84,8 @@ export class ProjectsService {
     return this.deleteProjectUseCase.execute(id);
   }
 
+  // Eliminar proyecto con reglas de autorización
   async removeWithAuthorization(id: string, role: any, userId: string) {
-    return this.removeProjectWithAuthorizationUseCase.execute(id, role, userId);
+    return this.removeWithAuthorizationUseCase.execute(id, role, userId);
   }
 }
