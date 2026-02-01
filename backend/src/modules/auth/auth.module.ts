@@ -6,7 +6,6 @@ import { PassportModule } from '@nestjs/passport';
 import { JwtModule } from '@nestjs/jwt';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { LoginUseCase } from './use-cases/login.use-case';
 
 @Module({
   imports: [
@@ -22,7 +21,7 @@ import { LoginUseCase } from './use-cases/login.use-case';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy, LoginUseCase],
+  providers: [AuthService, JwtStrategy],
   exports: [AuthService],
 })
 export class AuthModule {}
