@@ -1,5 +1,5 @@
 // Importaciones
-import { Controller, Post, Body, UnauthorizedException } from '@nestjs/common';
+import { Controller, Post, Body } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
@@ -23,16 +23,15 @@ export class AuthController {
   // Inicia sesión
   @Post('login')
   @ApiOperation({ summary: 'Iniciar sesión' })
-  @ApiResponse({ status: 200, description: 'Login exitoso, retorna token JWT.' })
+  @ApiResponse({
+    status: 200,
+    description: 'Login exitoso, retorna token JWT.',
+  })
   @ApiResponse({ status: 401, description: 'Credenciales inválidas.' })
   async login(@Body() loginDto: LoginDto) {
-    const user = await this.authService.validateUser(
+    return this.authService.loginWithCredentials(
       loginDto.email,
       loginDto.password,
     );
-    if (!user) {
-      throw new UnauthorizedException('Invalid credentials');
-    }
-    return this.authService.login(user);
   }
 }

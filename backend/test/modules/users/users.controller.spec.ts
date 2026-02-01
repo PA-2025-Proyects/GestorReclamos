@@ -11,19 +11,17 @@ describe('UsersController (Controlador de Usuarios)', () => {
   let service: UsersService;
 
   const mockUsersService = {
-    create: jest.fn(),
-    findAll: jest.fn(),
+    createWithAuthorization: jest.fn(),
+    findAllByRole: jest.fn(),
     findOne: jest.fn(),
-    update: jest.fn(),
-    remove: jest.fn(),
+    updateWithAuthorization: jest.fn(),
+    removeWithAuthorization: jest.fn(),
   };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [UsersController],
-      providers: [
-        { provide: UsersService, useValue: mockUsersService },
-      ],
+      providers: [{ provide: UsersService, useValue: mockUsersService }],
     }).compile();
 
     controller = module.get<UsersController>(UsersController);
@@ -40,48 +38,50 @@ describe('UsersController (Controlador de Usuarios)', () => {
 
   describe('create (Crear Usuario)', () => {
     it('debería crear un usuario correctamente como ADMIN', async () => {
-      const dto: CreateUserDto = { 
-        email: 'test@test.com', 
-        password: 'pass', 
-        name: 'Test', 
-        role: UserRole.CLIENT 
+      const dto: CreateUserDto = {
+        email: 'test@test.com',
+        password: 'pass',
+        name: 'Test',
+        role: UserRole.CLIENT,
       };
       const resultado = { id: '1', ...dto };
-      mockUsersService.create.mockResolvedValue(resultado);
+      mockUsersService.createWithAuthorization.mockResolvedValue(resultado);
 
       const req = { user: { role: UserRole.ADMIN } };
-      
+
       expect(await controller.create(dto, req)).toBe(resultado);
-      expect(mockUsersService.create).toHaveBeenCalledWith(dto);
+      expect(mockUsersService.createWithAuthorization).toHaveBeenCalledWith(dto, req.user);
     });
 
     it('debería permitir a SUPERVISOR crear solo AGENTES de su área', async () => {
-      const dto: CreateUserDto = { 
-        email: 'agent@test.com', 
-        password: 'pass', 
-        name: 'Agent', 
-        role: UserRole.AGENT 
+      const dto: CreateUserDto = {
+        email: 'agent@test.com',
+        password: 'pass',
+        name: 'Agent',
+        role: UserRole.AGENT,
       };
       const resultado = { id: '1', ...dto, area: 'area1' };
-      mockUsersService.create.mockResolvedValue(resultado);
+      mockUsersService.createWithAuthorization.mockResolvedValue(resultado);
 
       const req = { user: { role: UserRole.SUPERVISOR, area: 'area1' } };
-      
+
       expect(await controller.create(dto, req)).toBe(resultado);
-      expect(dto.area).toBe('area1');
-      expect(mockUsersService.create).toHaveBeenCalledWith(dto);
+      expect(mockUsersService.createWithAuthorization).toHaveBeenCalledWith(dto, req.user);
     });
 
     it('debería prohibir a SUPERVISOR crear otros roles', () => {
-      const dto: CreateUserDto = { 
-        email: 'admin@test.com', 
-        password: 'pass', 
-        name: 'Admin', 
-        role: UserRole.ADMIN 
+      const dto: CreateUserDto = {
+        email: 'admin@test.com',
+        password: 'pass',
+        name: 'Admin',
+        role: UserRole.ADMIN,
       };
-      
+
       const req = { user: { role: UserRole.SUPERVISOR } };
-      
+
+      mockUsersService.createWithAuthorization.mockImplementation(() => {
+        throw new ForbiddenException();
+      });
       expect(() => controller.create(dto, req)).toThrow(ForbiddenException);
     });
   });
@@ -89,24 +89,22 @@ describe('UsersController (Controlador de Usuarios)', () => {
   describe('findAll (Obtener Usuarios)', () => {
     it('debería retornar todos los usuarios para ADMIN', async () => {
       const resultado = [{ email: 'test@test.com' }];
-      mockUsersService.findAll.mockResolvedValue(resultado);
+      mockUsersService.findAllByRole.mockResolvedValue(resultado);
 
       const req = { user: { role: UserRole.ADMIN } };
       expect(await controller.findAll({}, req)).toBe(resultado);
-      expect(mockUsersService.findAll).toHaveBeenCalled();
+      expect(mockUsersService.findAllByRole).toHaveBeenCalledWith({}, req.user);
     });
 
     it('debería filtrar usuarios para SUPERVISOR (solo sus agentes)', async () => {
       const resultado = [{ email: 'agent@test.com' }];
-      mockUsersService.findAll.mockResolvedValue(resultado);
+      mockUsersService.findAllByRole.mockResolvedValue(resultado);
 
-      const req = { user: { role: UserRole.SUPERVISOR, area: { _id: 'area1' } } };
-      await controller.findAll({}, req);
-
-      expect(mockUsersService.findAll).toHaveBeenCalledWith(expect.objectContaining({
-        area: 'area1',
-        role: UserRole.AGENT
-      }));
+      const req = {
+        user: { role: UserRole.SUPERVISOR, area: { _id: 'area1' } },
+      };
+      expect(await controller.findAll({}, req)).toBe(resultado);
+      expect(mockUsersService.findAllByRole).toHaveBeenCalledWith({}, req.user);
     });
   });
 
@@ -124,59 +122,65 @@ describe('UsersController (Controlador de Usuarios)', () => {
     it('debería actualizar un usuario como ADMIN', async () => {
       const dto: UpdateUserDto = { name: 'Nuevo Nombre' };
       const resultado = { id: '1', ...dto };
-      mockUsersService.update.mockResolvedValue(resultado);
+      mockUsersService.updateWithAuthorization.mockResolvedValue(resultado);
 
       const req = { user: { role: UserRole.ADMIN } };
-      
+
       expect(await controller.update('1', dto, req)).toBe(resultado);
-      expect(mockUsersService.update).toHaveBeenCalledWith('1', dto);
+      expect(mockUsersService.updateWithAuthorization).toHaveBeenCalledWith('1', dto, req.user);
     });
 
     it('debería prohibir a SUPERVISOR actualizar usuarios de otras áreas', async () => {
       const dto: UpdateUserDto = { name: 'Nuevo Nombre' };
-      const targetUser = { 
-        role: UserRole.AGENT, 
-        area: { toString: () => 'otherArea' } 
+      const targetUser = {
+        role: UserRole.AGENT,
+        area: { toString: () => 'otherArea' },
       };
-      mockUsersService.findOne.mockResolvedValue(targetUser);
+      mockUsersService.updateWithAuthorization.mockRejectedValue(new ForbiddenException());
 
-      const req = { user: { role: UserRole.SUPERVISOR, area: { toString: () => 'myArea' } } };
-      
+      const req = {
+        user: { role: UserRole.SUPERVISOR, area: { toString: () => 'myArea' } },
+      };
+
       await expect(controller.update('1', dto, req)).rejects.toThrow(ForbiddenException);
     });
 
     it('debería prohibir a SUPERVISOR cambiar el rol del agente', async () => {
       const dto: UpdateUserDto = { role: UserRole.ADMIN };
-      const targetUser = { 
-        role: UserRole.AGENT, 
-        area: { toString: () => 'myArea' } 
+      const targetUser = {
+        role: UserRole.AGENT,
+        area: { toString: () => 'myArea' },
       };
-      mockUsersService.findOne.mockResolvedValue(targetUser);
+      mockUsersService.updateWithAuthorization.mockRejectedValue(new ForbiddenException());
 
-      const req = { user: { role: UserRole.SUPERVISOR, area: { toString: () => 'myArea' } } };
-      
+      const req = {
+        user: { role: UserRole.SUPERVISOR, area: { toString: () => 'myArea' } },
+      };
+
       await expect(controller.update('1', dto, req)).rejects.toThrow(ForbiddenException);
     });
   });
 
   describe('remove (Eliminar Usuario)', () => {
     it('debería eliminar un usuario como ADMIN', async () => {
-      mockUsersService.remove.mockResolvedValue({ deleted: true });
+      mockUsersService.removeWithAuthorization.mockResolvedValue({ deleted: true });
 
       const req = { user: { role: UserRole.ADMIN } };
       expect(await controller.remove('1', req)).toEqual({ deleted: true });
-      expect(mockUsersService.remove).toHaveBeenCalledWith('1');
+      expect(mockUsersService.removeWithAuthorization).toHaveBeenCalledWith('1', req.user);
     });
 
     it('debería prohibir a SUPERVISOR eliminar usuarios que no sean agentes', async () => {
-      const targetUser = { 
-        role: UserRole.CLIENT, 
-        area: { toString: () => 'myArea' } 
+      const targetUser = {
+        role: UserRole.CLIENT,
+        area: { toString: () => 'myArea' },
       };
-      mockUsersService.findOne.mockResolvedValue(targetUser);
+      mockUsersService.removeWithAuthorization.mockRejectedValue(new ForbiddenException());
 
-      const req = { user: { role: UserRole.SUPERVISOR, area: { toString: () => 'myArea' } } };
-      
+      const req = {
+        user: { role: UserRole.SUPERVISOR, area: { toString: () => 'myArea' } },
+      };
+
       await expect(controller.remove('1', req)).rejects.toThrow(ForbiddenException);
     });
   });

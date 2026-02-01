@@ -1,42 +1,38 @@
 // Importaciones
-import { Injectable, ConflictException, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UsersRepository } from './repositories/users.repository';
-import * as bcrypt from 'bcrypt';
+import { CreateUserUseCase } from './use-cases/create-user.use-case';
+import { UpdateUserUseCase } from './use-cases/update-user.use-case';
+import { RemoveUserUseCase } from './use-cases/remove-user.use-case';
+import { buildUsersFilter } from './users.filters';
+import { CreateUserWithAuthorizationUseCase } from './use-cases/create-with-authorization.use-case';
+import { FindAllUsersByRoleUseCase } from './use-cases/find-all-by-role.use-case';
+import { UpdateUserWithAuthorizationUseCase } from './use-cases/update-with-authorization.use-case';
+import { RemoveUserWithAuthorizationUseCase } from './use-cases/remove-with-authorization.use-case';
 
 // Servicio de gestión de usuarios
 @Injectable()
 export class UsersService {
-  constructor(private readonly usersRepository: UsersRepository) {}
+  constructor(
+    private readonly usersRepository: UsersRepository,
+    private readonly createUserUseCase: CreateUserUseCase,
+    private readonly updateUserUseCase: UpdateUserUseCase,
+    private readonly removeUserUseCase: RemoveUserUseCase,
+    private readonly createUserWithAuthorizationUseCase: CreateUserWithAuthorizationUseCase,
+    private readonly findAllUsersByRoleUseCase: FindAllUsersByRoleUseCase,
+    private readonly updateUserWithAuthorizationUseCase: UpdateUserWithAuthorizationUseCase,
+    private readonly removeUserWithAuthorizationUseCase: RemoveUserWithAuthorizationUseCase,
+  ) {}
 
   // Crea usuario
   async create(createUserDto: CreateUserDto) {
-    // Encriptar contraseña
-    const hashedPassword = await bcrypt.hash(createUserDto.password, 10);
-    const userToCreate = {
-      ...createUserDto,
-      password: hashedPassword,
-    };
+    return this.createUserUseCase.execute(createUserDto);
+  }
 
-    try {
-      // Verificar si el usuario existe
-      const existingUser = await this.usersRepository.findOneWithDeleted({ email: createUserDto.email });
-
-      if (existingUser.deletedAt) {
-        // Restaurar usuario eliminado
-        await this.usersRepository.restore(existingUser._id.toString());
-        return this.usersRepository.update(existingUser._id.toString(), userToCreate);
-      } else {
-        throw new ConflictException('El correo electrónico ya está en uso');
-      }
-    } catch (error) {
-      // Crear usuario
-      if (error instanceof NotFoundException) {
-        return this.usersRepository.create(userToCreate as any);
-      }
-      throw error;
-    }
+  async createWithAuthorization(createUserDto: CreateUserDto, currentUser: any) {
+    return this.createUserWithAuthorizationUseCase.execute(createUserDto, currentUser);
   }
 
   // Buscar por email
@@ -46,27 +42,12 @@ export class UsersService {
 
   // Obtener usuarios
   async findAll(query: any = {}) {
-    const filter: any = {};
-    
-    // Buscar por nombre o email
-    if (query.search) {
-        filter.$or = [
-            { name: { $regex: query.search, $options: 'i' } },
-            { email: { $regex: query.search, $options: 'i' } }
-        ];
-    }
-
-    // Filtrar por rol
-    if (query.role) {
-        filter.role = query.role;
-    }
-
-    // Filtrar por área
-    if (query.area) {
-        filter.area = query.area;
-    }
-
+    const filter = buildUsersFilter(query);
     return this.usersRepository.findAll(filter);
+  }
+
+  async findAllByRole(query: any = {}, currentUser: any) {
+    return this.findAllUsersByRoleUseCase.execute(query, currentUser);
   }
 
   // Buscar por ID
@@ -76,11 +57,19 @@ export class UsersService {
 
   // Actualizar usuario
   async update(id: string, updateUserDto: UpdateUserDto) {
-    return this.usersRepository.update(id, updateUserDto);
+    return this.updateUserUseCase.execute(id, updateUserDto);
+  }
+
+  async updateWithAuthorization(id: string, updateUserDto: UpdateUserDto, currentUser: any) {
+    return this.updateUserWithAuthorizationUseCase.execute(id, updateUserDto, currentUser);
   }
 
   // Eliminar usuario (soft delete)
   async remove(id: string) {
-    return this.usersRepository.softDelete(id);
+    return this.removeUserUseCase.execute(id);
+  }
+
+  async removeWithAuthorization(id: string, currentUser: any) {
+    return this.removeUserWithAuthorizationUseCase.execute(id, currentUser);
   }
 }

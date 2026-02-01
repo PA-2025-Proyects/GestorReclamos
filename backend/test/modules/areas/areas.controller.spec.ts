@@ -13,6 +13,7 @@ describe('AreasController (Controlador de Áreas)', () => {
     create: jest.fn(),
     findAll: jest.fn(),
     findAllPublic: jest.fn(),
+    findAllByRole: jest.fn(),
     findOne: jest.fn(),
     update: jest.fn(),
     remove: jest.fn(),
@@ -55,20 +56,20 @@ describe('AreasController (Controlador de Áreas)', () => {
   describe('findAll (Obtener Áreas)', () => {
     it('debería retornar todas las áreas para un ADMIN', async () => {
       const resultado = [{ name: 'Área 1' }];
-      mockAreasService.findAll.mockResolvedValue(resultado);
-      
+      mockAreasService.findAllByRole.mockResolvedValue(resultado);
+
       const req = { user: { role: UserRole.ADMIN } };
       expect(await controller.findAll({}, req)).toBe(resultado);
-      expect(mockAreasService.findAll).toHaveBeenCalled();
+      expect(mockAreasService.findAllByRole).toHaveBeenCalledWith({}, UserRole.ADMIN);
     });
 
     it('debería retornar solo áreas públicas para un CLIENTE', async () => {
       const resultado = [{ name: 'Área Pública' }];
-      mockAreasService.findAllPublic.mockResolvedValue(resultado);
-      
+      mockAreasService.findAllByRole.mockResolvedValue(resultado);
+
       const req = { user: { role: UserRole.CLIENT } };
       expect(await controller.findAll({}, req)).toBe(resultado);
-      expect(mockAreasService.findAllPublic).toHaveBeenCalled();
+      expect(mockAreasService.findAllByRole).toHaveBeenCalledWith({}, UserRole.CLIENT);
     });
   });
 

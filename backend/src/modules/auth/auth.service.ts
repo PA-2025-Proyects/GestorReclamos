@@ -1,40 +1,45 @@
 // Importaciones
-import { Injectable, UnauthorizedException, BadRequestException } from '@nestjs/common';
-import { UsersService } from '../users/users.service';
+import { Injectable, BadRequestException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { RegisterDto } from './dto/register.dto';
 import { UserRole } from '../users/entities/user.entity';
+import { UsersRepository } from '../users/repositories/users.repository';
+import { buildLoginPayload } from './auth.helpers';
+import { LoginUseCase } from './use-cases/login.use-case';
 
 // Servicio de autenticación y autorización
 @Injectable()
 export class AuthService {
   constructor(
-    private usersService: UsersService,
+    private usersRepository: UsersRepository,
     private jwtService: JwtService,
+    private readonly loginUseCase: LoginUseCase,
   ) {}
 
   // Registrar nuevo usuario
   async register(registerDto: RegisterDto) {
-    const existingUser = await this.usersService.findByEmail(registerDto.email);
+    const existingUser = await this.usersRepository.findOneOptional({
+      email: registerDto.email,
+    });
     if (existingUser) {
-        throw new BadRequestException('Email already in use');
+      throw new BadRequestException('Email already in use');
     }
 
-    const newUser = await this.usersService.create({
-        ...registerDto,
-        role: UserRole.CLIENT,
-        area: undefined // Asegura que no se asigne área
-    });
+    const newUser = await this.usersRepository.createClient({
+      ...registerDto,
+      role: UserRole.CLIENT,
+      area: undefined,
+    } as any);
 
     return this.login(newUser);
   }
 
   // Validar credenciales
   async validateUser(email: string, pass: string): Promise<any> {
-    const user = await this.usersService.findByEmail(email);
-    if (user && (await bcrypt.compare(pass, user.password))) {
-      const { password, ...result } = user.toObject();
+    const user = await this.usersRepository.findOneOptional({ email });
+    if (user && (await bcrypt.compare(pass, (user as any).password))) {
+      const { password, ...result } = (user as any).toObject();
       return result;
     }
     return null;
@@ -42,17 +47,13 @@ export class AuthService {
 
   // Iniciar sesión
   async login(user: any) {
-    const payload = { 
-        email: user.email, 
-        sub: user._id,
-        _id: user._id,
-        role: user.role, 
-        name: user.name,
-        client: user._id,
-        area: user.area
-    };
+    const payload = buildLoginPayload(user);
     return {
       access_token: this.jwtService.sign(payload),
     };
+  }
+
+  async loginWithCredentials(email: string, pass: string) {
+    return this.loginUseCase.execute(email, pass);
   }
 }

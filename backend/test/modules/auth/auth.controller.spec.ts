@@ -13,6 +13,7 @@ describe('AuthController (Controlador de Autenticación)', () => {
     register: jest.fn(),
     validateUser: jest.fn(),
     login: jest.fn(),
+    loginWithCredentials: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -40,7 +41,11 @@ describe('AuthController (Controlador de Autenticación)', () => {
 
   describe('register (Registro)', () => {
     it('debería registrar un nuevo usuario', async () => {
-      const dto: RegisterDto = { name: 'Test', email: 'test@test.com', password: 'pass' };
+      const dto: RegisterDto = {
+        name: 'Test',
+        email: 'test@test.com',
+        password: 'pass',
+      };
       const result = { access_token: 'token' };
       mockAuthService.register.mockResolvedValue(result);
 
@@ -52,22 +57,21 @@ describe('AuthController (Controlador de Autenticación)', () => {
   describe('login (Inicio de Sesión)', () => {
     it('debería retornar token si las credenciales son válidas', async () => {
       const dto: LoginDto = { email: 'test@test.com', password: 'pass' };
-      const user = { id: '1', email: 'test@test.com' };
       const result = { access_token: 'token' };
 
-      mockAuthService.validateUser.mockResolvedValue(user);
-      mockAuthService.login.mockResolvedValue(result);
+      mockAuthService.loginWithCredentials.mockResolvedValue(result);
 
       expect(await controller.login(dto)).toBe(result);
-      expect(mockAuthService.validateUser).toHaveBeenCalledWith(dto.email, dto.password);
-      expect(mockAuthService.login).toHaveBeenCalledWith(user);
+      expect(mockAuthService.loginWithCredentials).toHaveBeenCalledWith(dto.email, dto.password);
     });
 
     it('debería lanzar UnauthorizedException si las credenciales son inválidas', async () => {
       const dto: LoginDto = { email: 'test@test.com', password: 'wrong' };
-      mockAuthService.validateUser.mockResolvedValue(null);
+      mockAuthService.loginWithCredentials.mockRejectedValue(new UnauthorizedException('Invalid credentials'));
 
-      await expect(controller.login(dto)).rejects.toThrow(UnauthorizedException);
+      await expect(controller.login(dto)).rejects.toThrow(
+        UnauthorizedException,
+      );
     });
   });
 });

@@ -1,5 +1,16 @@
 // Importaciones
-import { Controller, Get, Post, Body, Patch, Param, Delete, Query, UseGuards, Request } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  Query,
+  UseGuards,
+  Request,
+} from '@nestjs/common';
 import { AreasService } from './areas.service';
 import { CreateAreaDto } from './dto/create-area.dto';
 import { UpdateAreaDto } from './dto/update-area.dto';
@@ -30,10 +41,7 @@ export class AreasController {
   // Obtiene áreas
   @Get()
   findAll(@Query() query: any, @Request() req) {
-    if (req.user.role === UserRole.CLIENT) {
-        return this.areasService.findAllPublic();
-    }
-    return this.areasService.findAll();
+    return this.areasService.findAllByRole(query, req.user.role);
   }
 
   // Obtiene por ID

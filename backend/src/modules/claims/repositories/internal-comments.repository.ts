@@ -7,7 +7,8 @@ import { InternalComment } from '../entities/internal-comment.entity';
 @Injectable()
 export class InternalCommentsRepository extends BaseRepository<InternalComment> {
   constructor(
-    @InjectModel(InternalComment.name) private readonly commentModel: Model<InternalComment>,
+    @InjectModel(InternalComment.name)
+    private readonly commentModel: Model<InternalComment>,
     @InjectConnection() private readonly dbConnection: Connection,
   ) {
     super(commentModel, dbConnection);
@@ -15,13 +16,13 @@ export class InternalCommentsRepository extends BaseRepository<InternalComment> 
 
   async findByClaimId(claimId: string): Promise<InternalComment[]> {
     try {
-        return await this.commentModel
-          .find({ claim: new Types.ObjectId(claimId), deletedAt: null })
-          .populate('user', 'name email role')
-          .sort({ createdAt: 1 }) // Orden cronológico
-          .exec();
+      return await this.commentModel
+        .find({ claim: new Types.ObjectId(claimId), deletedAt: null })
+        .populate('user', 'name email role')
+        .sort({ createdAt: 1 }) // Orden cronológico
+        .exec();
     } catch (error) {
-        return [];
+      return [];
     }
   }
 }

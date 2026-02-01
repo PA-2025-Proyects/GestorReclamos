@@ -1,4 +1,3 @@
-
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../app.module';
 import { UsersService } from '../modules/users/users.service';
@@ -14,33 +13,34 @@ async function bootstrap() {
   console.log('Creando usuario administrador...');
 
   try {
-      let existingUser;
-      try {
-        existingUser = await usersService.findByEmail(email);
-      } catch (error) {
-          existingUser = null;
-      }
+    let existingUser;
+    try {
+      existingUser = await usersService.findByEmail(email);
+    } catch (error) {
+      existingUser = null;
+    }
 
-      if (!existingUser) {
-        await usersService.create({
-          name: 'Admin User',
-          email: email,
-          password: password,
+    if (!existingUser) {
+      await usersService.create({
+        name: 'Admin User',
+        email: email,
+        password: password,
+        role: UserRole.ADMIN,
+        phone: '987654321',
+      } as any);
+      console.log('Usuario administrador creado exitosamente.');
+    } else {
+      console.log('El usuario administrador ya existe.');
+      // Actualizar el rol por si acaso
+      if (existingUser.role !== UserRole.ADMIN) {
+        await usersService.update(existingUser._id.toString(), {
           role: UserRole.ADMIN,
-          phone: '987654321'
         } as any);
-        console.log('Usuario administrador creado exitosamente.');
-      } else {
-        console.log('El usuario administrador ya existe.');
-         // Actualizar el rol por si acaso
-        if (existingUser.role !== UserRole.ADMIN) {
-             await usersService.update(existingUser._id.toString(), { role: UserRole.ADMIN } as any);
-             console.log('Rol de usuario actualizado a ADMINISTRADOR.');
-        }
+        console.log('Rol de usuario actualizado a ADMINISTRADOR.');
       }
-
+    }
   } catch (error) {
-      console.error('Error al crear el administrador:', error);
+    console.error('Error al crear el administrador:', error);
   }
 
   await app.close();

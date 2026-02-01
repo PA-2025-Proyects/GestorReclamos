@@ -7,7 +7,11 @@ import { getConnectionToken } from '@nestjs/mongoose';
 import { UsersService } from '../../src/modules/users/users.service';
 import { UserRole } from '../../src/modules/users/entities/user.entity';
 import { ProjectType } from '../../src/modules/projects/entities/project.entity';
-import { ClaimType, ClaimPriority, ClaimCriticality } from '../../src/modules/claims/entities/claim.entity';
+import {
+  ClaimType,
+  ClaimPriority,
+  ClaimCriticality,
+} from '../../src/modules/claims/entities/claim.entity';
 
 // Configurar variable de entorno para usar BD de test
 process.env.MONGO_URI = 'mongodb://localhost:27017/gestor-reclamos-test';
@@ -129,7 +133,7 @@ describe('Flujo Completo E2E (AppController)', () => {
     // El registro devuelve el token directamente
     expect(response.body.access_token).toBeDefined();
     clientToken = response.body.access_token;
-    
+
     // Decodificar token para obtener ID (o consultar perfil)
     // Para simplificar, haremos login de nuevo o usaremos usersService para buscarlo
     const client = await usersService.findByEmail('client@test.com');
@@ -164,7 +168,7 @@ describe('Flujo Completo E2E (AppController)', () => {
         criticality: ClaimCriticality.MEDIUM,
         projectId: projectId,
         clientId: clientId, // Requerido por DTO
-        areaId: areaId,     // Asignamos al área de soporte
+        areaId: areaId, // Asignamos al área de soporte
       })
       .expect(201);
 

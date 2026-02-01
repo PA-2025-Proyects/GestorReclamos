@@ -14,9 +14,10 @@ export class InternalComment extends BaseEntity {
 
   @Prop({ required: true })
   message: string;
-  
+
   @Prop({ type: [String], default: [] })
   attachments: string[]; // Archivos adjuntos opcionales
 }
 
-export const InternalCommentSchema = SchemaFactory.createForClass(InternalComment);
+export const InternalCommentSchema =
+  SchemaFactory.createForClass(InternalComment);

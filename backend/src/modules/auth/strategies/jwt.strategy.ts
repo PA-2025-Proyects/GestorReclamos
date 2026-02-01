@@ -17,14 +17,14 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
   // Validar y devolver los datos del usuario desde el token JWT
   async validate(payload: any) {
-    return { 
-        userId: payload.sub,
-        _id: payload.sub,
-        email: payload.email, 
-        role: payload.role,
-        name: payload.name,
-        client: payload.client,
-        area: payload.area
+    return {
+      userId: payload.sub,
+      _id: payload.sub,
+      email: payload.email,
+      role: payload.role,
+      name: payload.name,
+      client: payload.client,
+      area: payload.area,
     };
   }
 }

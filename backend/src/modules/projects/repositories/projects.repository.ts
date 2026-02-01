@@ -18,7 +18,10 @@ export class ProjectsRepository extends BaseRepository<Project> {
   // Obtener todos los proyectos con filtros opcionales
   async findAll(filter: any = {}): Promise<Project[]> {
     // Filtrar por parámetros y excluir eliminados lógicamente
-    return this.projectModel.find({ ...filter, deletedAt: null }).populate('client').exec();
+    return this.projectModel
+      .find({ ...filter, deletedAt: null })
+      .populate('client')
+      .exec();
   }
 
   // Buscar proyectos por ID de cliente

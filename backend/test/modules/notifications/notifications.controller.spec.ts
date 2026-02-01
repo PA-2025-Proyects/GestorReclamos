@@ -42,7 +42,9 @@ describe('NotificationsController (Controlador de Notificaciones)', () => {
       mockNotificationsService.findAllByUser.mockResolvedValue(result);
 
       expect(await controller.findAll(req)).toBe(result);
-      expect(mockNotificationsService.findAllByUser).toHaveBeenCalledWith('user1');
+      expect(mockNotificationsService.findAllByUser).toHaveBeenCalledWith(
+        'user1',
+      );
     });
   });
 
@@ -53,7 +55,9 @@ describe('NotificationsController (Controlador de Notificaciones)', () => {
       mockNotificationsService.markAllAsRead.mockResolvedValue(result);
 
       expect(await controller.markAllAsRead(req)).toBe(result);
-      expect(mockNotificationsService.markAllAsRead).toHaveBeenCalledWith('user1');
+      expect(mockNotificationsService.markAllAsRead).toHaveBeenCalledWith(
+        'user1',
+      );
     });
   });
 
@@ -65,7 +69,10 @@ describe('NotificationsController (Controlador de Notificaciones)', () => {
       mockNotificationsService.markAsRead.mockResolvedValue(result);
 
       expect(await controller.markAsRead(id, req)).toBe(result);
-      expect(mockNotificationsService.markAsRead).toHaveBeenCalledWith(id, 'user1');
+      expect(mockNotificationsService.markAsRead).toHaveBeenCalledWith(
+        id,
+        'user1',
+      );
     });
   });
 });

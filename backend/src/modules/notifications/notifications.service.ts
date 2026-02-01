@@ -2,8 +2,12 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { Notification, NotificationDocument } from './entities/notification.entity';
+import {
+  Notification,
+  NotificationDocument,
+} from './entities/notification.entity';
 import { CreateNotificationDto } from './dto/create-notification.dto';
+import { buildAreaChangeEmail, buildAssigneeEmail } from './notification.messages';
 
 // Prepara push
 @Injectable()
@@ -11,18 +15,39 @@ export class NotificationsService {
   private readonly logger = new Logger(NotificationsService.name);
 
   constructor(
-    @InjectModel(Notification.name) private notificationModel: Model<NotificationDocument>,
+    @InjectModel(Notification.name)
+    private notificationModel: Model<NotificationDocument>,
   ) {}
 
+  private async createInfoNotification(
+    userId: string,
+    title: string,
+    message: string,
+    claimId: string,
+  ) {
+    await this.create({
+      userId,
+      title,
+      message,
+      type: 'INFO',
+      relatedEntityId: claimId,
+    });
+  }
+
   // Obtiene no leídas
-  async create(createNotificationDto: CreateNotificationDto): Promise<Notification> {
+  async create(
+    createNotificationDto: CreateNotificationDto,
+  ): Promise<Notification> {
     const notification = new this.notificationModel(createNotificationDto);
     return notification.save();
   }
 
   // Obtiene por usuario
   async findAllByUser(userId: string): Promise<Notification[]> {
-    return this.notificationModel.find({ userId }).sort({ createdAt: -1 }).exec();
+    return this.notificationModel
+      .find({ userId })
+      .sort({ createdAt: -1 })
+      .exec();
   }
 
   // Marca como leída
@@ -30,9 +55,9 @@ export class NotificationsService {
     const notification = await this.notificationModel.findOneAndUpdate(
       { _id: id, userId },
       { isRead: true },
-      { new: true }
+      { new: true },
     );
-    
+
     if (!notification) {
       throw new NotFoundException(`Notificación #${id} no encontrada`);
     }
@@ -43,7 +68,7 @@ export class NotificationsService {
   async markAllAsRead(userId: string): Promise<void> {
     await this.notificationModel.updateMany(
       { userId, isRead: false },
-      { isRead: true }
+      { isRead: true },
     );
   }
 
@@ -57,44 +82,57 @@ export class NotificationsService {
   }
 
   // Notifica cambio de área
-  async notifyAreaChange(claimId: string, oldArea: string, newArea: string, responsibleEmail?: string, responsibleId?: string) {
-      const subject = `Reclamo transferido a tu área: ${newArea}`;
-      const message = `El reclamo #${claimId} ha sido transferido del área ${oldArea} al área ${newArea}.`;
-      
-      // Notificar por correo electrónico
-      // Prepara email
-      if (responsibleEmail) {
-          await this.sendEmail(responsibleEmail, subject, message);
-      }
+  async notifyAreaChange(
+    claimId: string,
+    oldArea: string,
+    newArea: string,
+    responsibleEmail?: string,
+    responsibleId?: string,
+  ) {
+    const { subject, message } = buildAreaChangeEmail(
+      claimId,
+      oldArea,
+      newArea,
+    );
 
-      // Notificar en la aplicación (si se proporciona ID de usuario responsable)
-      if (responsibleId) {
-          await this.create({
-              userId: responsibleId,
-              title: 'Reclamo Transferido',
-              message: `Un reclamo ha sido transferido a tu area (${newArea}) desde ${oldArea}.`,
-              type: 'INFO',
-              relatedEntityId: claimId
-          });
-      }
+    // Notificar por correo electrónico
+    // Prepara email
+    if (responsibleEmail) {
+      await this.sendEmail(responsibleEmail, subject, message);
+    }
+
+    // Notificar en la aplicación (si se proporciona ID de usuario responsable)
+    if (responsibleId) {
+      await this.createInfoNotification(
+        responsibleId,
+        'Reclamo Transferido',
+        `Un reclamo ha sido transferido a tu area (${newArea}) desde ${oldArea}.`,
+        claimId,
+      );
+    }
   }
 
   // Notifica asignación de reclamo
-  async notifyAssigneeChange(claimId: string, newAssigneeName: string, newAssigneeEmail: string, newAssigneeId: string) {
-      const subject = `Se te ha asignado el reclamo ${claimId}`;
-      const message = `Hola ${newAssigneeName}, ahora eres responsable del reclamo ${claimId}.`;
-      
-      // Envía push
-      // Envía correo
-      await this.sendEmail(newAssigneeEmail, subject, message);
+  async notifyAssigneeChange(
+    claimId: string,
+    newAssigneeName: string,
+    newAssigneeEmail: string,
+    newAssigneeId: string,
+  ) {
+    const { subject, message } = buildAssigneeEmail(
+      claimId,
+      newAssigneeName,
+    );
 
-      await this.create({
-          userId: newAssigneeId,
-          title: 'Nuevo Reclamo Asignado',
-          message: `Se te ha asignado el reclamo ${claimId}`,
-          type: 'INFO',
-          relatedEntityId: claimId
-      });
+    // Envía push
+    // Envía correo
+    await this.sendEmail(newAssigneeEmail, subject, message);
+
+    await this.createInfoNotification(
+      newAssigneeId,
+      'Nuevo Reclamo Asignado',
+      `Se te ha asignado el reclamo ${claimId}`,
+      claimId,
+    );
   }
 }
-

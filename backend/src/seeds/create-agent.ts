@@ -1,4 +1,3 @@
-
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../app.module';
 import { UsersService } from '../modules/users/users.service';
@@ -16,57 +15,60 @@ async function bootstrap() {
   console.log('Creando usuario agente...');
 
   try {
-      // 1. Intentar encontrar o crear un área de Soporte Técnico
-      let techArea;
-      const areas = await areasService.findAll();
-      techArea = areas.find(a => a.name === 'Soporte Técnico' || a.name === 'Technical Support');
+    // 1. Intentar encontrar o crear un área de Soporte Técnico
+    let techArea;
+    const areas = await areasService.findAll();
+    techArea = areas.find(
+      (a) => a.name === 'Soporte Técnico' || a.name === 'Technical Support',
+    );
 
-      if (!techArea) {
-          console.log('Creando área predeterminada "Soporte Técnico"...');
-          techArea = await areasService.create({
-              name: 'Soporte Técnico',
-              code: 'SUP-TEC',
-              description: 'Área de soporte técnico general',
-              isInternal: false // Pública para que los clientes puedan verla
-          } as any);
-      }
+    if (!techArea) {
+      console.log('Creando área predeterminada "Soporte Técnico"...');
+      techArea = await areasService.create({
+        name: 'Soporte Técnico',
+        code: 'SUP-TEC',
+        description: 'Área de soporte técnico general',
+        isInternal: false, // Pública para que los clientes puedan verla
+      } as any);
+    }
 
-      // 2. Crear Agente
-      let existingUser;
-      try {
-        existingUser = await usersService.findByEmail(email);
-      } catch (error) {
-          existingUser = null;
-      }
+    // 2. Crear Agente
+    let existingUser;
+    try {
+      existingUser = await usersService.findByEmail(email);
+    } catch (error) {
+      existingUser = null;
+    }
 
-      if (!existingUser) {
-        await usersService.create({
-          name: 'Agente de Soporte',
-          email: email,
-          password: password,
-          role: UserRole.AGENT,
-          phone: '123456789',
-          area: techArea._id.toString()
+    if (!existingUser) {
+      await usersService.create({
+        name: 'Agente de Soporte',
+        email: email,
+        password: password,
+        role: UserRole.AGENT,
+        phone: '123456789',
+        area: techArea._id.toString(),
+      } as any);
+      console.log('Usuario agente creado exitosamente.');
+      console.log(`Asignado al área: ${techArea.name}`);
+    } else {
+      console.log('El usuario agente ya existe.');
+      // Actualizar el área si falta
+      if (!existingUser.area) {
+        await usersService.update(existingUser._id.toString(), {
+          area: techArea._id.toString(),
         } as any);
-        console.log('Usuario agente creado exitosamente.');
-        console.log(`Asignado al área: ${techArea.name}`);
-      } else {
-        console.log('El usuario agente ya existe.');
-        // Actualizar el área si falta
-        if (!existingUser.area) {
-             await usersService.update(existingUser._id.toString(), { area: techArea._id.toString() } as any);
-             console.log('Usuario actualizado con el área.');
-        }
+        console.log('Usuario actualizado con el área.');
       }
+    }
 
-      console.log('------------------------------------------------');
-      console.log('CREDENCIALES:');
-      console.log(`Correo: ${email}`);
-      console.log(`Contraseña: ${password}`);
-      console.log('------------------------------------------------');
-
+    console.log('------------------------------------------------');
+    console.log('CREDENCIALES:');
+    console.log(`Correo: ${email}`);
+    console.log(`Contraseña: ${password}`);
+    console.log('------------------------------------------------');
   } catch (error) {
-      console.error('Error al crear el agente:', error);
+    console.error('Error al crear el agente:', error);
   }
 
   await app.close();

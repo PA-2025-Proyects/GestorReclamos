@@ -35,13 +35,13 @@ export class ClaimHistory extends BaseEntity {
 
   @Prop({ type: Types.ObjectId, ref: Area.name })
   newArea: Area;
-  
+
   @Prop({ type: Types.ObjectId, ref: User.name })
   previousAssignee: User;
 
   @Prop({ type: Types.ObjectId, ref: User.name })
   newAssignee: User;
-  
+
   @Prop()
   previousStatus: string;
 

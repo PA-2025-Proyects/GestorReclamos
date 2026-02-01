@@ -10,9 +10,9 @@ export class ClaimsMapper {
 
     // Mostrar área padre si es un área interna
     if (claim.area && claim.area['isInternal']) {
-       if (claim.area['parentArea']) {
-           displayArea = claim.area['parentArea'] as any;
-       }
+      if (claim.area['parentArea']) {
+        displayArea = claim.area['parentArea'] as any;
+      }
     }
 
     return {
@@ -31,7 +31,8 @@ export class ClaimsMapper {
       attachments: claim.attachments,
       feedback: claim.feedback,
       feedbackRating: claim.feedbackRating,
-      resolutionSummary: claim.status === ClaimStatus.RESOLVED ? claim.resolutionSummary : null
+      resolutionSummary:
+        claim.status === ClaimStatus.RESOLVED ? claim.resolutionSummary : null,
     };
   }
 }

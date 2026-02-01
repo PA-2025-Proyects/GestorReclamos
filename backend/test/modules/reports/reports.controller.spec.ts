@@ -2,14 +2,13 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ReportsController } from '../../../src/modules/reports/reports.controller';
 import { ReportsService } from '../../../src/modules/reports/reports.service';
 import { UserRole } from '../../../src/modules/users/entities/user.entity';
-import { Types } from 'mongoose';
 
 describe('ReportsController (Controlador de Reportes)', () => {
   let controller: ReportsController;
   let service: ReportsService;
 
   const mockReportsService = {
-    getDashboardStats: jest.fn(),
+    getDashboardStatsByRole: jest.fn(),
     handleWeeklyReport: jest.fn(),
     generateCsvReport: jest.fn(),
     getClaimsByClient: jest.fn(),
@@ -42,20 +41,19 @@ describe('ReportsController (Controlador de Reportes)', () => {
     it('debería retornar estadísticas para ADMIN (sin filtro de área)', async () => {
       const req = { user: { role: UserRole.ADMIN } };
       const result = { total: 10 };
-      mockReportsService.getDashboardStats.mockResolvedValue(result);
+      mockReportsService.getDashboardStatsByRole.mockResolvedValue(result);
 
       expect(await controller.getDashboardStats({}, req)).toBe(result);
-      expect(mockReportsService.getDashboardStats).toHaveBeenCalledWith({}, 5);
+      expect(mockReportsService.getDashboardStatsByRole).toHaveBeenCalledWith({}, req.user);
     });
 
     it('debería retornar estadísticas filtradas para SUPERVISOR', async () => {
-      const areaId = new Types.ObjectId();
-      const req = { user: { role: UserRole.SUPERVISOR, area: areaId } };
+      const req = { user: { role: UserRole.SUPERVISOR, area: { _id: 'area1' } } };
       const result = { total: 5 };
-      mockReportsService.getDashboardStats.mockResolvedValue(result);
+      mockReportsService.getDashboardStatsByRole.mockResolvedValue(result);
 
       expect(await controller.getDashboardStats({}, req)).toBe(result);
-      expect(mockReportsService.getDashboardStats).toHaveBeenCalledWith({ area: areaId }, 5);
+      expect(mockReportsService.getDashboardStatsByRole).toHaveBeenCalledWith({}, req.user);
     });
   });
 
@@ -64,7 +62,9 @@ describe('ReportsController (Controlador de Reportes)', () => {
       mockReportsService.handleWeeklyReport.mockResolvedValue(undefined);
 
       const result = await controller.triggerWeeklyReport();
-      expect(result).toEqual({ message: 'Informe semanal generado manualmente' });
+      expect(result).toEqual({
+        message: 'Informe semanal generado manualmente',
+      });
       expect(mockReportsService.handleWeeklyReport).toHaveBeenCalled();
     });
   });
@@ -76,7 +76,9 @@ describe('ReportsController (Controlador de Reportes)', () => {
       mockReportsService.getClaimsByClient.mockResolvedValue(result);
 
       expect(await controller.getClientReports(clientId)).toBe(result);
-      expect(mockReportsService.getClaimsByClient).toHaveBeenCalledWith(clientId);
+      expect(mockReportsService.getClaimsByClient).toHaveBeenCalledWith(
+        clientId,
+      );
     });
   });
 });

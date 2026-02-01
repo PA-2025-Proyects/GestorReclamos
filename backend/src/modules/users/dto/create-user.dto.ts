@@ -1,5 +1,11 @@
 // Importaciones
-import { IsEmail, IsEnum, IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import {
+  IsEmail,
+  IsEnum,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+} from 'class-validator';
 import { Transform } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { UserRole } from '../entities/user.entity';
@@ -15,7 +21,10 @@ export class CreateUserDto {
   name: string;
 
   // Correo electrónico (obligatorio, se convierte a minúsculas y elimina espacios)
-  @ApiProperty({ example: 'smith@matrix.com', description: 'Correo electrónico' })
+  @ApiProperty({
+    example: 'smith@matrix.com',
+    description: 'Correo electrónico',
+  })
   @IsEmail()
   @IsNotEmpty()
   @Transform(({ value }) => value?.trim().toLowerCase())
@@ -34,13 +43,20 @@ export class CreateUserDto {
   phone?: string;
 
   // Rol del usuario (opcional, usa el enum UserRole)
-  @ApiPropertyOptional({ enum: UserRole, example: UserRole.AGENT, description: 'Rol del usuario' })
+  @ApiPropertyOptional({
+    enum: UserRole,
+    example: UserRole.AGENT,
+    description: 'Rol del usuario',
+  })
   @IsEnum(UserRole)
   @IsOptional()
   role?: UserRole;
 
   // ID del área a la que pertenece el usuario (opcional)
-  @ApiPropertyOptional({ example: '60d0fe4f5311236168a109ca', description: 'ID del Área (si aplica)' })
+  @ApiPropertyOptional({
+    example: '60d0fe4f5311236168a109ca',
+    description: 'ID del Área (si aplica)',
+  })
   @IsString()
   @IsOptional()
   area?: string;
