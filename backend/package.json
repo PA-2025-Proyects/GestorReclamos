@@ -20,7 +20,8 @@
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "seed:client": "ts-node src/seeds/seed-client.ts",
     "seed:agent": "ts-node src/seeds/create-agent.ts",
-    "test:flow": "ts-node src/seeds/test-flow.ts"
+    "test:flow": "ts-node src/seeds/test-flow.ts",
+    "seed:claims": "ts-node src/seeds/seed-claims.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",

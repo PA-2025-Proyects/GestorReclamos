@@ -4,6 +4,11 @@ import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { ClaimStatus, ClaimPriority, UserRole } from '../../types';
 import type { Claim, Area } from '../../types';
+import useAreas from '../../hooks/useAreas';
+import usePaginatedList from '../../hooks/usePaginatedList';
+import { getStatusColor, getPriorityColor, formatDate } from '../../utils/ui';
+import ClaimsFilterBar from './components/ClaimsFilterBar';
+import ClaimsPaginationControls from './components/ClaimsPaginationControls';
 
 interface ClaimsListProps {
     onlyMine?: boolean;
@@ -13,82 +18,45 @@ const ClaimsList: React.FC<ClaimsListProps> = ({ onlyMine = false }) => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const isClient = user?.role === UserRole.CLIENT;
-  const [claims, setClaims] = useState<Claim[]>([]);
-  const [areas, setAreas] = useState<Area[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 6;
+  const { areas } = useAreas();
+  const {
+    items: claims,
+    setItems,
+    currentItems: currentClaims,
+    currentPage,
+    setCurrentPage,
+    totalPages,
+    searchTerm,
+    setSearchTerm,
+    fetchItems,
+    loading,
+    error
+  } = usePaginatedList<Claim>('/claims', 6);
 
   // Filtros
   const [filterStatus, setFilterStatus] = useState<string>('');
   const [filterPriority, setFilterPriority] = useState<string>('');
   const [filterArea, setFilterArea] = useState<string>('');
   const [filterSort, setFilterSort] = useState<string>('asc');
-  const [searchTerm, setSearchTerm] = useState<string>('');
-
-  useEffect(() => {
-    fetchAreas();
-  }, []);
 
   useEffect(() => {
     // Esperar a que el usuario esté cargado
     if (onlyMine && !user) return;
-    
-    fetchClaims();
+    const params: Record<string, string> = {};
+    if (filterStatus) params.status = filterStatus;
+    if (filterPriority) params.priority = filterPriority;
+    if (filterArea) params.areaId = filterArea;
+    if (searchTerm) params.search = searchTerm;
+    if (filterSort) params.sort = filterSort;
+    if (onlyMine && user?._id) params.assignedTo = user._id;
+    const transform = (data: Claim[]) => {
+      if (!filterStatus) return data.filter(c => c.status !== ClaimStatus.RESOLVED);
+      return data;
+    };
+    fetchItems(params, transform);
   }, [filterStatus, filterPriority, filterArea, filterSort, onlyMine, user]);
 
-  const fetchAreas = async () => {
-      try {
-          const response = await api.get('/areas');
-          setAreas(response.data);
-      } catch (err) { console.error('Error fetching areas', err); }
-  };
-
-  const fetchClaims = async () => {
-    try {
-      setLoading(true);
-      const params: any = {};
-      
-      if (filterStatus) {
-        params.status = filterStatus;
-      }
-      
-      if (filterPriority) params.priority = filterPriority;
-      if (filterArea) params.areaId = filterArea;
-      if (searchTerm) params.search = searchTerm;
-      if (filterSort) params.sort = filterSort;
-      
-      if (onlyMine) {
-          if (user?._id) {
-            params.assignedTo = user._id;
-          } else {
-             console.warn("User ID missing for onlyMine filter");
-          }
-      }
-
-      const response = await api.get('/claims', { params });
-      let data = response.data;
-
-      // Aplicar filtro de estado por defecto si no se selecciona uno específico
-      if (!filterStatus) {
-          data = data.filter((c: Claim) => c.status !== ClaimStatus.RESOLVED);
-      }
-
-      setClaims(data);
-      setCurrentPage(1);
-    } catch (err) {
-      console.error(err);
-      setError('Error al cargar los reclamos.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const indexOfLastItem = currentPage * itemsPerPage;
-  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-  const currentClaims = claims.slice(indexOfFirstItem, indexOfLastItem);
-  const totalPages = Math.ceil(claims.length / itemsPerPage);
+  
 
   const handlePageChange = (newPage: number) => {
     if (newPage >= 1 && newPage <= totalPages) {
@@ -96,42 +64,30 @@ const ClaimsList: React.FC<ClaimsListProps> = ({ onlyMine = false }) => {
     }
   };
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    fetchClaims();
+  const handleSubmitFilters = () => {
+    const params: Record<string, string> = {};
+    if (filterStatus) params.status = filterStatus;
+    if (filterPriority) params.priority = filterPriority;
+    if (filterArea) params.areaId = filterArea;
+    if (searchTerm) params.search = searchTerm;
+    if (filterSort) params.sort = filterSort;
+    if (onlyMine && user?._id) params.assignedTo = user._id;
+    const transform = (data: Claim[]) => {
+      if (!filterStatus) return data.filter(c => c.status !== ClaimStatus.RESOLVED);
+      return data;
+    };
+    fetchItems(params, transform);
   };
 
   const handleClear = () => {
     setFilterStatus('');
     setFilterPriority('');
     setSearchTerm('');
-    if (!filterStatus && !filterPriority && searchTerm) {
-      setTimeout(() => fetchClaims(), 0);
-    }
+    const transform = (data: Claim[]) => data.filter(c => c.status !== ClaimStatus.RESOLVED);
+    fetchItems({}, transform);
   };
 
-  const getStatusColor = (status: ClaimStatus) => {
-    switch (status) {
-      case ClaimStatus.PENDING: return '#3B82F6';
-      case ClaimStatus.IN_PROCESS: return '#F59E0B';
-      case ClaimStatus.RESOLVED: return '#10B981';
-      case ClaimStatus.PENDING: return '#3B82F6'; // Blue
-      case ClaimStatus.IN_PROCESS: return '#F59E0B'; // Yellow
-      case ClaimStatus.RESOLVED: return '#10B981'; // Green
-      default: return '#6B7280';
-    }
-  };
-
-  const getPriorityColor = (priority: ClaimPriority) => {
-      switch (priority) {
-          case ClaimPriority.CRITICAL: return '#EF4444'; // Red
-          case ClaimPriority.HIGH: return '#F97316'; // Orange
-          case ClaimPriority.MEDIUM: return '#EAB308'; // Yellow
-          case ClaimPriority.LOW: return '#10B981'; // Green
-          case ClaimPriority.UNASSIGNED: return '#9CA3AF'; // Gray
-          default: return '#6B7280';
-      }
-  };
+ 
 
 
 
@@ -142,12 +98,7 @@ const ClaimsList: React.FC<ClaimsListProps> = ({ onlyMine = false }) => {
       await api.patch(`/claims/${id}`, { assignedTo: user._id });
       
       // Actualizar el estado local
-      setClaims(claims.map(c => {
-          if (c._id === id) {
-              return { ...c, assignedTo: { _id: user._id, name: user.name, email: user.email, role: user.role } as any };
-          }
-          return c;
-      }));
+      setItems(claims.map(c => c._id === id ? { ...c, assignedTo: { _id: user._id, name: user.name, email: user.email, role: user.role } as any } : c));
       alert('Reclamo asignado correctamente');
     } catch (err) {
       console.error(err);
@@ -159,12 +110,7 @@ const ClaimsList: React.FC<ClaimsListProps> = ({ onlyMine = false }) => {
     try {
         await api.patch(`/claims/${id}`, { assignedTo: null, status: ClaimStatus.PENDING });
 
-        setClaims(claims.map(c => {
-            if (c._id === id) {
-                return { ...c, assignedTo: undefined, status: ClaimStatus.PENDING };
-            }
-            return c;
-        }));
+        setItems(claims.map(c => c._id === id ? { ...c, assignedTo: undefined, status: ClaimStatus.PENDING } : c));
         alert('Reclamo liberado correctamente');
     } catch (err) {
         console.error(err);
@@ -194,94 +140,18 @@ const ClaimsList: React.FC<ClaimsListProps> = ({ onlyMine = false }) => {
         </button>
       </div>
 
-      {/* Filters */}
-      <div style={{ backgroundColor: 'white', padding: '1.5rem', borderRadius: '0.5rem', boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)', marginBottom: '2rem' }}>
-        <form onSubmit={handleSearch} style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'end' }}>
-          
-          <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: '200px' }}>
-             <label style={{ fontSize: '0.875rem', fontWeight: '500', color: '#374151', marginBottom: '0.25rem' }}>Buscar</label>
-             <input
-                type="text"
-                placeholder="Buscar por título o descripción..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                style={{ padding: '0.5rem', border: '1px solid #D1D5DB', borderRadius: '0.375rem', backgroundColor: 'white', color: 'black' }}
-             />
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', minWidth: '150px' }}>
-             <label style={{ fontSize: '0.875rem', fontWeight: '500', color: '#374151', marginBottom: '0.25rem' }}>Estado</label>
-             <select
-                value={filterStatus}
-                onChange={(e) => setFilterStatus(e.target.value)}
-                style={{ padding: '0.5rem', border: '1px solid #D1D5DB', borderRadius: '0.375rem', backgroundColor: 'white', color: 'black' }}
-             >
-                <option value="">Todos</option>
-                {Object.values(ClaimStatus).map((status) => (
-                    <option key={status} value={status}>{status}</option>
-                ))}
-             </select>
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', minWidth: '150px' }}>
-             <label style={{ fontSize: '0.875rem', fontWeight: '500', color: '#374151', marginBottom: '0.25rem' }}>Prioridad</label>
-             <select
-                value={filterPriority}
-                onChange={(e) => setFilterPriority(e.target.value)}
-                style={{ padding: '0.5rem', border: '1px solid #D1D5DB', borderRadius: '0.375rem', backgroundColor: 'white', color: 'black' }}
-             >
-                <option value="">Todas</option>
-                {Object.values(ClaimPriority).map((priority) => (
-                    <option key={priority} value={priority}>{priority}</option>
-                ))}
-             </select>
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', minWidth: '150px' }}>
-             <label style={{ fontSize: '0.875rem', fontWeight: '500', color: '#374151', marginBottom: '0.25rem' }}>Orden</label>
-             <select
-                value={filterSort}
-                onChange={(e) => setFilterSort(e.target.value)}
-                style={{ padding: '0.5rem', border: '1px solid #D1D5DB', borderRadius: '0.375rem', backgroundColor: 'white', color: 'black' }}
-             >
-                <option value="asc">Más antiguos</option>
-                <option value="desc">Más recientes</option>
-             </select>
-          </div>
-
-          <button 
-             type="submit"
-             style={{ 
-                 backgroundColor: '#4B5563', 
-                 color: 'white', 
-                 padding: '0.5rem 1rem', 
-                 borderRadius: '0.375rem', 
-                 border: 'none', 
-                 cursor: 'pointer',
-                 fontWeight: '500'
-             }}
-          >
-             Buscar
-          </button>
-
-          {(filterStatus || filterPriority || searchTerm) && (
-             <button 
-                type="button"
-                onClick={handleClear}
-                style={{ 
-                    backgroundColor: 'transparent', 
-                    color: '#6B7280', 
-                    padding: '0.5rem', 
-                    border: '1px solid #D1D5DB', 
-                    borderRadius: '0.375rem', 
-                    cursor: 'pointer'
-                }}
-             >
-                Limpiar
-             </button>
-          )}
-        </form>
-      </div>
+      <ClaimsFilterBar
+        searchTerm={searchTerm}
+        setSearchTerm={setSearchTerm}
+        filterStatus={filterStatus}
+        setFilterStatus={setFilterStatus}
+        filterPriority={filterPriority}
+        setFilterPriority={setFilterPriority}
+        filterSort={filterSort}
+        setFilterSort={setFilterSort}
+        onSubmit={handleSubmitFilters}
+        onClear={handleClear}
+      />
 
       {error && <div style={{ color: 'red', marginBottom: '1rem' }}>{error}</div>}
 
@@ -434,42 +304,11 @@ const ClaimsList: React.FC<ClaimsListProps> = ({ onlyMine = false }) => {
           </tbody>
         </table>
         
-        {/* Pagination Controls */}
-        {totalPages > 1 && (
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem', borderTop: '1px solid #E5E7EB' }}>
-                <button
-                    onClick={() => handlePageChange(currentPage - 1)}
-                    disabled={currentPage === 1}
-                    style={{
-                        padding: '0.5rem 1rem',
-                        border: '1px solid #D1D5DB',
-                        borderRadius: '0.375rem',
-                        backgroundColor: currentPage === 1 ? '#F3F4F6' : 'white',
-                        color: currentPage === 1 ? '#9CA3AF' : '#374151',
-                        cursor: currentPage === 1 ? 'not-allowed' : 'pointer'
-                    }}
-                >
-                    Anterior
-                </button>
-                <span style={{ color: '#374151' }}>
-                    Página {currentPage} de {totalPages}
-                </span>
-                <button
-                    onClick={() => handlePageChange(currentPage + 1)}
-                    disabled={currentPage === totalPages}
-                    style={{
-                        padding: '0.5rem 1rem',
-                        border: '1px solid #D1D5DB',
-                        borderRadius: '0.375rem',
-                        backgroundColor: currentPage === totalPages ? '#F3F4F6' : 'white',
-                        color: currentPage === totalPages ? '#9CA3AF' : '#374151',
-                        cursor: currentPage === totalPages ? 'not-allowed' : 'pointer'
-                    }}
-                >
-                    Siguiente
-                </button>
-            </div>
-        )}
+        <ClaimsPaginationControls
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={handlePageChange}
+        />
       </div>
     </div>
   );

@@ -4,54 +4,45 @@ import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 import { UserRole } from '../../types';
 import type { User } from '../../types';
+import usePaginatedList from '../../hooks/usePaginatedList';
+import UsersFilterBar from './components/UsersFilterBar';
+import UsersPaginationControls from './components/UsersPaginationControls';
 
 const UsersList: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [users, setUsers] = useState<User[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [currentPage, setCurrentPage] = useState(1);
-  const [searchTerm, setSearchTerm] = useState('');
+  const { 
+    items: users, 
+    setItems, 
+    currentItems, 
+    currentPage, 
+    setCurrentPage, 
+    totalPages, 
+    searchTerm, 
+    setSearchTerm, 
+    fetchItems, 
+    loading, 
+    error 
+  } = usePaginatedList<User>('/users', 6);
   const [roleFilter, setRoleFilter] = useState<string>('');
-  const itemsPerPage = 6;
-
-  // Validar usuarios
-  const safeUsers = Array.isArray(users) ? users : [];
-  const indexOfLastItem = currentPage * itemsPerPage;
-  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-  const currentItems = safeUsers.slice(indexOfFirstItem, indexOfLastItem);
-  const totalPages = Math.ceil(safeUsers.length / itemsPerPage);
 
   useEffect(() => {
     if (user?.role === UserRole.SUPERVISOR) {
       setRoleFilter(UserRole.AGENT);
-      fetchUsers('', UserRole.AGENT);
+      fetchItems({ role: UserRole.AGENT });
     } else {
-      fetchUsers();
+      fetchItems();
     }
   }, [user]);
 
   const fetchUsers = async (search: string = '', role: string = '') => {
-    try {
-      setLoading(true);
-      const params: any = {};
-      if (search) params.search = search;
-      if (role) params.role = role;
-      
-      const response = await api.get('/users', { params });
-      setUsers(response.data);
-      setCurrentPage(1);
-    } catch (err) {
-      console.error(err);
-      setError('Error al cargar los usuarios.');
-    } finally {
-      setLoading(false);
-    }
+    const extra: Record<string, string> = {};
+    if (role) extra.role = role;
+    setSearchTerm(search);
+    await fetchItems(extra);
   };
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmitFilters = () => {
     fetchUsers(searchTerm, roleFilter);
   };
 
@@ -71,7 +62,7 @@ const UsersList: React.FC = () => {
     
     try {
       await api.delete(`/users/${id}`);
-      setUsers(users.filter(u => u._id !== id));
+      setItems(users.filter(u => u._id !== id));
       
       // Ajustar paginación si es necesario
       if (currentItems.length === 1 && currentPage > 1) {
@@ -123,79 +114,15 @@ const UsersList: React.FC = () => {
 
       {error && <div style={{ color: 'red', marginBottom: '1rem' }}>{error}</div>}
 
-      <div style={{ backgroundColor: 'white', padding: '1rem', borderRadius: '0.5rem', boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)', marginBottom: '1.5rem' }}>
-        <form onSubmit={handleSearch} style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-            <div style={{ flex: 1, minWidth: '200px' }}>
-                <input
-                    type="text"
-                    placeholder="Buscar por nombre o email..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    style={{ 
-                        width: '100%', 
-                        padding: '0.5rem', 
-                        border: '1px solid #D1D5DB', 
-                        borderRadius: '0.375rem',
-                        backgroundColor: 'white',
-                        color: 'black' 
-                    }}
-                />
-            </div>
-            <div style={{ width: '200px' }}>
-                <select
-                    value={roleFilter}
-                    onChange={(e) => setRoleFilter(e.target.value)}
-                    style={{ 
-                        width: '100%', 
-                        padding: '0.5rem', 
-                        border: '1px solid #D1D5DB', 
-                        borderRadius: '0.375rem',
-                        backgroundColor: 'white',
-                        color: 'black' 
-                    }}
-                >
-                    <option value="" disabled={user?.role === UserRole.SUPERVISOR}>Todos los roles</option>
-                    <option value={UserRole.ADMIN}>Admin</option>
-                    <option value={UserRole.SUPERVISOR}>Supervisor</option>
-                    <option value={UserRole.AGENT}>Agente</option>
-                    <option value={UserRole.CLIENT}>Cliente</option>
-                </select>
-            </div>
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
-                <button
-                    type="submit"
-                    style={{
-                        backgroundColor: '#2563EB',
-                        color: 'white',
-                        padding: '0.5rem 1rem',
-                        borderRadius: '0.375rem',
-                        border: 'none',
-                        cursor: 'pointer',
-                        fontWeight: '500'
-                    }}
-                >
-                    Buscar
-                </button>
-                {searchTerm && (
-                    <button
-                        type="button"
-                        onClick={handleClear}
-                        style={{
-                            backgroundColor: '#9CA3AF',
-                            color: 'white',
-                            padding: '0.5rem 1rem',
-                            borderRadius: '0.375rem',
-                            border: 'none',
-                            cursor: 'pointer',
-                            fontWeight: '500'
-                        }}
-                    >
-                        Limpiar
-                    </button>
-                )}
-            </div>
-        </form>
-      </div>
+      <UsersFilterBar
+        searchTerm={searchTerm}
+        setSearchTerm={setSearchTerm}
+        roleFilter={roleFilter}
+        setRoleFilter={setRoleFilter}
+        isSupervisor={user?.role === UserRole.SUPERVISOR}
+        onSubmit={handleSubmitFilters}
+        onClear={handleClear}
+      />
 
       <div style={{ backgroundColor: 'white', borderRadius: '0.5rem', boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)', overflow: 'hidden' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
@@ -276,42 +203,11 @@ const UsersList: React.FC = () => {
           </tbody>
         </table>
 
-        {/* Controles de paginación */}
-        {totalPages > 1 && (
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem', borderTop: '1px solid #E5E7EB' }}>
-                <button
-                    onClick={() => handlePageChange(currentPage - 1)}
-                    disabled={currentPage === 1}
-                    style={{
-                        padding: '0.5rem 1rem',
-                        border: '1px solid #D1D5DB',
-                        borderRadius: '0.375rem',
-                        backgroundColor: currentPage === 1 ? '#F3F4F6' : 'white',
-                        color: currentPage === 1 ? '#9CA3AF' : '#374151',
-                        cursor: currentPage === 1 ? 'not-allowed' : 'pointer'
-                    }}
-                >
-                    Anterior
-                </button>
-                <span style={{ color: '#374151' }}>
-                    Página {currentPage} de {totalPages}
-                </span>
-                <button
-                    onClick={() => handlePageChange(currentPage + 1)}
-                    disabled={currentPage === totalPages}
-                    style={{
-                        padding: '0.5rem 1rem',
-                        border: '1px solid #D1D5DB',
-                        borderRadius: '0.375rem',
-                        backgroundColor: currentPage === totalPages ? '#F3F4F6' : 'white',
-                        color: currentPage === totalPages ? '#9CA3AF' : '#374151',
-                        cursor: currentPage === totalPages ? 'not-allowed' : 'pointer'
-                    }}
-                >
-                    Siguiente
-                </button>
-            </div>
-        )}
+        <UsersPaginationControls
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={handlePageChange}
+        />
       </div>
     </div>
   );

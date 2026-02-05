@@ -65,6 +65,16 @@ export interface User {
   area?: Area;
 }
 
+export interface AuthUser {
+  _id?: string;
+  sub?: string;
+  name?: string;
+  email?: string;
+  role?: UserRole | string;
+  phone?: string;
+  area?: Area | string;
+}
+
 export interface Claim {
   _id: string;
   title: string;

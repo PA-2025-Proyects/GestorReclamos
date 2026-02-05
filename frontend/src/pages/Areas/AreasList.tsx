@@ -4,43 +4,32 @@ import api from '../../services/api';
 import type { Area } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 import { UserRole } from '../../types';
+import usePaginatedList from '../../hooks/usePaginatedList';
 
 const AreasList: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [areas, setAreas] = useState<Area[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [currentPage, setCurrentPage] = useState(1);
-  const [searchTerm, setSearchTerm] = useState('');
-  const itemsPerPage = 6;
-
-  // Validar que areas sea un arreglo
-  const safeAreas = Array.isArray(areas) ? areas : [];
-  const indexOfLastItem = currentPage * itemsPerPage;
-  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-  const currentItems = safeAreas.slice(indexOfFirstItem, indexOfLastItem);
-  const totalPages = Math.ceil(safeAreas.length / itemsPerPage);
+  const {
+    items: areas,
+    setItems,
+    currentItems,
+    currentPage,
+    setCurrentPage,
+    totalPages,
+    searchTerm,
+    setSearchTerm,
+    fetchItems,
+    loading,
+    error
+  } = usePaginatedList<Area>('/areas', 6);
 
   useEffect(() => {
-    fetchAreas();
+    fetchItems();
   }, []);
 
   const fetchAreas = async (search: string = '') => {
-    try {
-      setLoading(true);
-      const params: any = {};
-      if (search) params.search = search;
-
-      const response = await api.get('/areas', { params });
-      setAreas(response.data);
-      setCurrentPage(1);
-    } catch (err) {
-      console.error(err);
-      setError('Error al cargar las áreas.');
-    } finally {
-      setLoading(false);
-    }
+    setSearchTerm(search);
+    await fetchItems();
   };
 
   const handleSearch = (e: React.FormEvent) => {
@@ -58,7 +47,7 @@ const AreasList: React.FC = () => {
     
     try {
       await api.delete(`/areas/${id}`);
-      setAreas(areas.filter(a => a._id !== id));
+      setItems(areas.filter(a => a._id !== id));
       
       // Ajustar paginación si es necesario
       if (currentItems.length === 1 && currentPage > 1) {

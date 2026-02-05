@@ -4,38 +4,35 @@ import api from '../../services/api';
 import { ProjectType, UserRole } from '../../types';
 import type { Project, User } from '../../types';
 import { useAuth } from '../../context/AuthContext';
+import usePaginatedList from '../../hooks/usePaginatedList';
 
 const ProjectsList: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [currentPage, setCurrentPage] = useState(1);
-  const [searchTerm, setSearchTerm] = useState('');
+  const {
+    items: projects,
+    setItems,
+    currentItems,
+    currentPage,
+    setCurrentPage,
+    totalPages,
+    searchTerm,
+    setSearchTerm,
+    fetchItems,
+    loading,
+    error
+  } = usePaginatedList<Project>('/projects', 5);
   const [typeFilter, setTypeFilter] = useState<string>('');
-  const itemsPerPage = 5;
 
   useEffect(() => {
-    fetchProjects();
+    fetchItems();
   }, []);
 
   const fetchProjects = async (search: string = '', type: string = '') => {
-    try {
-      setLoading(true);
-      const params: any = {};
-      if (search) params.search = search;
-      if (type) params.type = type;
-      
-      const response = await api.get('/projects', { params });
-      setProjects(response.data);
-      setCurrentPage(1);
-    } catch (err) {
-      console.error(err);
-      setError('Error al cargar los proyectos.');
-    } finally {
-      setLoading(false);
-    }
+    const extra: Record<string, string> = {};
+    if (type) extra.type = type;
+    setSearchTerm(search);
+    await fetchItems(extra);
   };
 
   const handleSearch = (e: React.FormEvent) => {
@@ -49,11 +46,6 @@ const ProjectsList: React.FC = () => {
       fetchProjects('', '');
   };
 
-  const indexOfLastItem = currentPage * itemsPerPage;
-  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-  const currentItems = projects.slice(indexOfFirstItem, indexOfLastItem);
-  const totalPages = Math.ceil(projects.length / itemsPerPage);
-
   const handlePageChange = (newPage: number) => {
     if (newPage >= 1 && newPage <= totalPages) {
       setCurrentPage(newPage);
@@ -65,7 +57,7 @@ const ProjectsList: React.FC = () => {
     
     try {
       await api.delete(`/projects/${id}`);
-      setProjects(projects.filter(p => p._id !== id));
+      setItems(projects.filter(p => p._id !== id));
       // Adjust pagination if needed
       if (currentItems.length === 1 && currentPage > 1) {
           setCurrentPage(currentPage - 1);

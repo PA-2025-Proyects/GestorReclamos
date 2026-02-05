@@ -1,9 +1,10 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import type { AuthUser } from '../types';
 
 interface AuthContextType {
-  user: any;
+  user: AuthUser | null;
   token: string | null;
-  login: (token: string, userData: any) => void;
+  login: (token: string, userData: AuthUser) => void;
   logout: () => void;
   isAuthenticated: boolean;
 }
@@ -11,7 +12,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [token, setToken] = useState<string | null>(localStorage.getItem('token'));
 
   useEffect(() => {
@@ -31,7 +32,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [token]);
 
-  const login = (newToken: string, userData: any) => {
+  const login = (newToken: string, userData: AuthUser) => {
     localStorage.setItem('token', newToken);
     setToken(newToken);
     setUser(userData); // Establecer datos del usuario
