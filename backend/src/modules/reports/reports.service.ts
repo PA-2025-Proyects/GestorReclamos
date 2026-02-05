@@ -47,9 +47,10 @@ export class ReportsService {
     return this.generateDashboardStatsUseCase.execute(filter, limit);
   }
 
+  // Obtiene estadísticas del panel según rol y filtros
   async getDashboardStatsByRole(query: any = {}, user: any) {
     const { filter, limit } = await this.buildDashboardFilterUseCase.execute(query, user);
-    return this.generateDashboardStatsUseCase.execute(filter, limit);
+    return this.getDashboardStats(filter, limit);
   }
 
   // Genera reporte en formato CSV

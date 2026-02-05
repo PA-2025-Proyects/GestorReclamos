@@ -1,14 +1,9 @@
 // Importaciones
-import {
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, ConflictException, NotFoundException } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { Connection, Model } from 'mongoose';
 import { BaseRepository } from '../../../common/repositories/base.repository';
 import { Area } from '../entities/area.entity';
-import { CreateAreaDto } from '../dto/create-area.dto';
 
 // Repositorio para operaciones de base de datos de áreas
 @Injectable()
@@ -20,19 +15,20 @@ export class AreasRepository extends BaseRepository<Area> {
     super(areaModel, dbConnection);
   }
 
-  async createOrRestoreUnique(createAreaDto: CreateAreaDto): Promise<Area> {
+  // Crear área o restaurar si existía eliminada
+  async createOrRestoreUnique(dto: any): Promise<Area> {
     try {
-      const existingArea = await this.findOneWithDeleted({
-        $or: [{ code: createAreaDto.code }, { name: createAreaDto.name }],
+      const existing = await this.findOneWithDeleted({
+        $or: [{ name: dto.name }, { code: dto.code }],
       });
-      if ((existingArea as any).deletedAt) {
-        await this.restore(existingArea._id.toString());
-        return this.update(existingArea._id.toString(), createAreaDto);
+      if ((existing as any).deletedAt) {
+        await this.restore(existing._id.toString());
+        return this.update(existing._id.toString(), dto as any);
       }
-      throw new ConflictException('Area with this name or code already exists');
+      throw new ConflictException('Área existente');
     } catch (error) {
       if (error instanceof NotFoundException) {
-        return this.create(createAreaDto);
+        return this.create(dto as any);
       }
       throw error;
     }
@@ -45,8 +41,6 @@ export class AreasRepository extends BaseRepository<Area> {
 
   // Buscar subáreas de un área padre
   async findSubAreas(parentId: string): Promise<Area[]> {
-    return this.areaModel
-      .find({ parentArea: parentId, deletedAt: null })
-      .exec();
+      return this.areaModel.find({ parentArea: parentId, deletedAt: null }).exec();
   }
 }

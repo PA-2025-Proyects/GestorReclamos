@@ -2,6 +2,8 @@
 import {
   Injectable,
   NotFoundException,
+  Inject,
+  forwardRef,
 } from '@nestjs/common';
 import { CreateClaimDto } from './dto/create-claim.dto';
 import { UpdateClaimDto } from './dto/update-claim.dto';
@@ -26,7 +28,6 @@ import { AddFeedbackAuthorizedUseCase } from './use-cases/add-feedback-authorize
 import { CreateWithRoleUseCase } from './use-cases/create-with-role.use-case';
 import { FindAllByRoleUseCase } from './use-cases/find-all-by-role.use-case';
 import { FindOneWithRoleUseCase } from './use-cases/find-one-with-role.use-case';
-import { CreateClaimUseCase } from './use-cases/create-claim.use-case';
 
 // Servicio de gestión de reclamos
 @Injectable()
@@ -35,6 +36,7 @@ export class ClaimsService {
     private readonly claimsRepository: ClaimsRepository,
     private readonly historyRepository: ClaimHistoryRepository,
     private readonly commentsRepository: InternalCommentsRepository,
+    @Inject(forwardRef(() => ProjectsRepository))
     private readonly projectsRepository: ProjectsRepository,
     private readonly areasRepository: AreasRepository,
     private readonly usersRepository: UsersRepository,
@@ -46,7 +48,6 @@ export class ClaimsService {
     private readonly createWithRoleUseCase: CreateWithRoleUseCase,
     private readonly findAllByRoleUseCase: FindAllByRoleUseCase,
     private readonly findOneWithRoleUseCase: FindOneWithRoleUseCase,
-    private readonly createClaimUseCase: CreateClaimUseCase,
   ) {}
 
   async addFeedbackAuthorized(
@@ -117,7 +118,51 @@ export class ClaimsService {
 
   // Crea reclamo
   async create(createClaimDto: CreateClaimDto) {
-    return this.createClaimUseCase.execute(createClaimDto);
+    return this.claimsRepository.withTransaction(async (session) => {
+      const client = await this.usersRepository.findById(createClaimDto.clientId);
+      if (!client) {
+        throw new NotFoundException('Usuario cliente no encontrado');
+      }
+
+      const project = await this.projectsRepository.findById(createClaimDto.projectId);
+      if (!project) {
+        throw new NotFoundException('Proyecto no encontrado');
+      }
+
+      let area: any = null;
+      if (createClaimDto.areaId) {
+        area = await this.areasRepository.findById(createClaimDto.areaId);
+        if (!area) {
+          throw new NotFoundException('Área no encontrada');
+        }
+      } else {
+        throw new Error('El área es requerida');
+      }
+
+      const newClaim = await this.claimsRepository.create(
+        {
+          ...createClaimDto,
+          client: client._id,
+          project: project._id,
+          area: area._id,
+          status: ClaimStatus.PENDING,
+        },
+        session,
+      );
+
+      await this.historyRepository.create(
+        {
+          claim: newClaim,
+          action: HistoryAction.CREATED,
+          description: 'Reclamo creado',
+          newArea: area,
+          newStatus: ClaimStatus.PENDING,
+        },
+        session,
+      );
+
+      return newClaim;
+    });
   }
 
   async findAllByRole(query: any = {}, user: any) {
