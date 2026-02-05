@@ -4,6 +4,7 @@ import api from '../../services/api';
 import { ProjectType, UserRole } from '../../types';
 import type { Project, User } from '../../types';
 import { useAuth } from '../../context/AuthContext';
+import useClients from '../../hooks/useClients';
 
 const EditProject: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -19,8 +20,7 @@ const EditProject: React.FC = () => {
   const [description, setDescription] = useState('');
   const [clientId, setClientId] = useState('');
 
-  // Dropdown Data
-  const [clients, setClients] = useState<User[]>([]);
+  const { clients, setClientId: setHookClientId, loading: loadingClients } = useClients();
 
   useEffect(() => {
     // Wait for user to be loaded
@@ -34,15 +34,6 @@ const EditProject: React.FC = () => {
 
     const loadData = async () => {
         try {
-            // Fetch Clients
-            if (user?.role === UserRole.CLIENT) {
-                const myClient = user;
-                setClients([myClient]);
-            } else {
-                const clientsResponse = await api.get('/users?role=Client');
-                setClients(clientsResponse.data);
-            }
-
             // Fetch Project
             const projectResponse = await api.get(`/projects/${id}`);
             const project: Project = projectResponse.data;
@@ -53,12 +44,11 @@ const EditProject: React.FC = () => {
             
             // Handle client population
             if (typeof project.client === 'object') {
-                // If the user is a client, we don't overwrite their selection unless it's wrong?
-                // Actually, we just set the initial value.
                 setClientId(project.client._id || (project.client as any).sub);
             } else {
                 setClientId(project.client);
             }
+            setHookClientId(typeof project.client === 'object' ? (project.client as any)._id || (project.client as any).sub : project.client);
         } catch (err) {
             console.error(err);
             setError('Error al cargar datos.');
@@ -150,16 +140,16 @@ const EditProject: React.FC = () => {
                     value={clientId}
                     onChange={(e) => setClientId(e.target.value)}
                     required
-                    disabled={user?.role === UserRole.CLIENT}
+                    disabled={loadingClients || user?.role === UserRole.CLIENT}
                     style={{ 
                         width: '100%', 
                         padding: '0.75rem', 
                         borderRadius: '0.375rem', 
                         border: '1px solid #D1D5DB', 
                         outline: 'none', 
-                        backgroundColor: user?.role === UserRole.CLIENT ? '#F3F4F6' : 'white', 
+                        backgroundColor: (loadingClients || user?.role === UserRole.CLIENT) ? '#F3F4F6' : 'white', 
                         color: '#111827',
-                        cursor: user?.role === UserRole.CLIENT ? 'not-allowed' : 'default'
+                        cursor: (loadingClients || user?.role === UserRole.CLIENT) ? 'not-allowed' : 'default'
                     }}
                 >
                     <option value="">Seleccionar Cliente</option>

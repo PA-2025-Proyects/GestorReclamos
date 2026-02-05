@@ -2,10 +2,11 @@ import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import Logo from './Logo';
 import { UserRole } from '../types';
+import type { AuthUser } from '../types';
 
 interface SidebarProps {
     onLogout: () => void;
-    user: any;
+    user: AuthUser | null;
     isCollapsed: boolean;
 }
 

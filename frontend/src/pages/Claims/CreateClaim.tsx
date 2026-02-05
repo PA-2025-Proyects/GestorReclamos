@@ -5,6 +5,8 @@ import { ClaimType, ClaimPriority, ClaimCriticality, UserRole } from '../../type
 import type { Project, User, Area } from '../../types';
 import FileUploader from '../../components/FileUploader';
 import { useAuth } from '../../context/AuthContext';
+import useClients from '../../hooks/useClients';
+import useProjectsByClient from '../../hooks/useProjectsByClient';
 
 const CreateClaim: React.FC = () => {
   const navigate = useNavigate();
@@ -31,53 +33,26 @@ const CreateClaim: React.FC = () => {
   }, [user]);
 
   // Datos para los selectores
-  const [clients, setClients] = useState<User[]>([]);
+  const { clients, clientId: defaultClientId, setClientId: setHookClientId, loading: loadingClients, error: clientsError } = useClients();
   const [projects, setProjects] = useState<Project[]>([]);
   const [areas, setAreas] = useState<Area[]>([]);
-  const [loadingClients, setLoadingClients] = useState(true);
-  const [loadingProjects, setLoadingProjects] = useState(false);
+  const { projects: clientProjects, loading: loadingProjects } = useProjectsByClient(selectedClientId);
 
   // Cargar áreas al inicio
   useEffect(() => {
     fetchAreas();
   }, []);
 
-  // Cargar clientes al iniciar
   useEffect(() => {
-    if (user) {
-        fetchClients();
+    if (!selectedClientId && defaultClientId) {
+      setSelectedClientId(defaultClientId);
+      setHookClientId(defaultClientId);
     }
-  }, [user]);
+  }, [defaultClientId, selectedClientId]);
 
-  // Actualizar proyectos al cambiar cliente
   useEffect(() => {
-    if (selectedClientId) {
-      fetchProjects(selectedClientId);
-    } else {
-      setProjects([]);
-      setSelectedProjectId('');
-    }
-  }, [selectedClientId]);
-
-  const fetchClients = async () => {
-    try {
-      if (user?.role === UserRole.CLIENT) {
-          // Usar datos del cliente actual
-          const myClient = user;
-          setClients([myClient]);
-          setSelectedClientId(myClient._id || myClient.sub);
-      } else {
-          // Cargar lista de clientes
-          const response = await api.get('/users?role=Client');
-          setClients(response.data);
-      }
-    } catch (err) {
-      console.error('Error fetching clients:', err);
-      setError('Error al cargar clientes. Por favor recarga la página.');
-    } finally {
-      setLoadingClients(false);
-    }
-  };
+    setProjects(clientProjects);
+  }, [clientProjects]);
 
   const fetchAreas = async () => {
     try {
@@ -88,18 +63,7 @@ const CreateClaim: React.FC = () => {
     }
   };
 
-  const fetchProjects = async (clientId: string) => {
-    setLoadingProjects(true);
-    try {
-      const response = await api.get(`/projects/client/${clientId}`);
-      setProjects(response.data);
-    } catch (err) {
-      console.error('Error fetching projects:', err);
-      // Continuar sin bloquear la interfaz
-    } finally {
-      setLoadingProjects(false);
-    }
-  };
+  
 
   const handleUploadComplete = (fileData: { path: string; originalName: string }) => {
     setAttachments(prev => [...prev, fileData.path]);

@@ -1,4 +1,4 @@
-// Helper puro: enmascara áreas internas mostrando el área padre si existe
+//enmascara áreas internas mostrando el área padre si existe
 import { Claim } from './entities/claim.entity';
 
 export function maskInternalArea(claim: Claim): Claim {
